@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="2Easy test">
+<title>2Easy lydtest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#566079,#98a2bd);--zone:light-dark(#eef2ff,#121a33);--line:light-dark(#d5dcf2,#26304f);--cobalt:#1240e0;--ok:light-dark(#0b7a3b,#4ade80);--bad:light-dark(#c0261b,#ff6b5e);--warn:light-dark(#9a5b00,#fbbf24)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600}
+header{background:var(--cobalt);color:#fff;padding:16px max(16px,env(safe-area-inset-left))}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+h1{font-size:32px;line-height:1.05;margin:0;flex:1 1 260px}
+h1 small{display:block;font:400 15px/1.4 Inter,system-ui,sans-serif;opacity:.85;margin-top:6px}
+main{max-width:1240px;margin:auto;padding:16px}
+h2{font-size:22px;margin:28px 0 10px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+button{border:0;background:var(--cobalt);color:#fff;padding:0 18px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+header button{background:#fff;color:var(--cobalt)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+select,input{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+#status{font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.18)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.bar label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.cell{background:var(--zone);border-radius:10px;padding:12px 14px}
+.cell b{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.big{font-size:44px;line-height:1.05}
+.cell.main .big{font-size:64px}
+.unit{font-size:15px;color:var(--mute);margin-left:4px}
+canvas{width:100%;height:180px;display:block;background:var(--zone);border-radius:10px;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:500}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--zone)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.test{border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.test h3{margin:0;font:600 18px/1.3 "Space Grotesk",Inter,sans-serif}
+.test p{margin:0;color:var(--mute);font-size:15px}
+.test .num{font-size:30px}
+#bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;align-items:end;height:200px;background:var(--zone);border-radius:10px;padding:10px 8px 0}
+#bands div{display:flex;flex-direction:column;justify-content:end;height:100%;align-items:center;font-size:13px}
+#bands i{display:block;width:70%;background:var(--cobalt);border-radius:4px 4px 0 0;min-height:2px}
+#bandlab{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;font-size:13px;color:var(--mute);text-align:center;padding:4px 8px}
+#err{display:none;background:var(--bad);color:#fff;padding:12px 16px;border-radius:10px;margin-top:12px}
+textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;display:none}
+footer{color:var(--mute);font-size:14px;padding:24px 16px 40px;max-width:1240px;margin:auto}
+@media(max-width:600px){h1{font-size:26px}.cell.main .big{font-size:52px}.big{font-size:36px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>2Easy lydtest<small>Sjekker om Safari gir urørt lyd fra USB-lydkortet, før vi lager målesiden.</small></h1>
+  <span id="status">Stoppet</span>
+  <button id="go">Start</button>
+</div></header>
+
+<main>
+  <div class="bar">
+    <label>Inngang<select id="dev"><option value="">Standard inngang</option><option value="tone">Intern testtone 1 kHz (−23 dBFS)</option><option value="pink">Intern rosa støy</option></select></label>
+    <label>Kanal<select id="ch"><option value="0">1</option><option value="1">2</option></select></label>
+  </div>
+  <div id="err"></div>
+
+  <div class="read">
+    <div class="cell main"><b>LZeq 1 s</b><span class="big" id="lz">–</span><span class="unit u"></span></div>
+    <div class="cell"><b>LAeq 1 s</b><span class="big" id="la">–</span><span class="unit u"></span></div>
+    <div class="cell"><b>LCeq 1 s</b><span class="big" id="lc">–</span><span class="unit u"></span></div>
+    <div class="cell"><b>LCpeak 1 s</b><span class="big" id="pk">–</span><span class="unit u"></span></div>
+    <div class="cell"><b>Topp på inngangen</b><span class="big" id="fs">–</span><span class="unit">dBFS</span></div>
+  </div>
+  <canvas id="graph" aria-label="Nivå siste 60 sekunder"></canvas>
+  <p style="color:var(--mute);font-size:14px;margin:6px 0 0">Siste 60 s. Blå: LZ Fast. Grå: LA Fast.</p>
+
+  <h2>Kalibrering</h2>
+  <div class="bar">
+    <button id="cal94">Kalibrer 94 dB</button>
+    <button id="cal114">Kalibrer 114 dB</button>
+    <label>Offset (f.eks. fra Smaart)<input id="off" type="number" step="0.1" inputmode="decimal" style="width:140px"></label>
+    <button class="ghost" id="offset">Bruk offset</button>
+    <button class="ghost" id="nocal">Fjern kalibrering</button>
+  </div>
+  <p id="calmsg" style="color:var(--mute)">Ikke kalibrert: tallene vises i dBFS.</p>
+
+  <h2>Tester</h2>
+  <div class="tests">
+    <div class="test"><h3>1 · Jevn tone holder seg</h3>
+      <p>Sett kalibratoren på og vent 30 s. Automatisk nivå eller støydemping får tallet til å krype.</p>
+      <span class="num" id="t1">–</span><span id="t1s" class="tag">Venter</span></div>
+    <div class="test"><h3>2 · Trinn 94 → 114 dB</h3>
+      <p>Trykk Merk ved 94 dB, bytt kalibratoren til 114 dB. Det skal stå +20,0 (±0,3).</p>
+      <span class="num" id="t2">–</span><span id="t2s" class="tag">Ikke merket</span>
+      <div class="bar"><button class="ghost" id="mark">Merk nivå nå</button></div></div>
+    <div class="test"><h3>3 · Støygulv i stillhet</h3>
+      <p>Uten lyd skal tallet ligge rolig. Hopper det ned mot stille når det er stille, demper Safari støy.</p>
+      <span class="num" id="t3">–</span><span id="t3s" class="tag">Laveste siste 30 s</span></div>
+    <div class="test"><h3>4 · Kanaler</h3>
+      <p>Viser hva Safari leverer fra USB-kortet, og om kanal 1 og 2 er like (da har Safari slått dem sammen).</p>
+      <span class="num" id="t4">–</span><span id="t4s" class="tag">–</span></div>
+  </div>
+
+  <h2>5 · Oktaver mot Smaart</h2>
+  <p style="color:var(--mute);margin-top:0">Spill rosa støy, legg iPad-mikrofonen ved Smaart-mikrofonen og sett Smaart til 1/1-oktav. Faller 31,5–63 Hz eller 8–16 kHz bort her, filtrerer Safari lyden.</p>
+  <div id="bands"></div>
+  <div id="bandlab"></div>
+
+  <h2>Hva Safari gir</h2>
+  <table><tbody id="info"><tr><td>Trykk Start.</td></tr></tbody></table>
+
+  <h2>Selvtest av utregningene</h2>
+  <p style="color:var(--mute);margin-top:0">Sender kunstige sinustoner gjennom A- og C-filtrene og sjekker dem mot IEC 61672-1 klasse 1, ved samplerate <span id="strate">48000</span> Hz.</p>
+  <div class="bar"><button class="ghost" id="self">Kjør selvtest</button><span id="selfsum" class="tag">Ikke kjørt</span></div>
+  <table style="margin-top:8px"><tbody id="selfrows"></tbody></table>
+
+  <h2>Send resultatet</h2>
+  <div class="bar"><button id="copy">Kopier resultat</button><span id="copied" class="tag" style="display:none">Kopiert</span></div>
+  <textarea id="report" readonly></textarea>
+</main>
+<footer>2Easy lydtest. Bruker de samme veiekurvene og tidsveiingen som 2Easy på Mac. Sidens innstillinger lagres bare i denne nettleseren.</footer>
+
+<script id="dsp">
+function dspLib() {
+  const F1 = 20.598997, F2 = 107.65265, F3 = 737.86223, F4 = 12194.217;
+  const omega = (fc, fs) => fc < 0.49 * fs ? 2 * fs * Math.tan(Math.PI * fc / fs) : 2 * Math.PI * fc;
+  const hp = (fc, fs) => { const k = 2 * fs, w = omega(fc, fs); return [k / (k + w), -k / (k + w), (w - k) / (k + w)]; };
+  const lp = (fc, fs) => { const k = 2 * fs, w = omega(fc, fs); return [w / (k + w), w / (k + w), (w - k) / (k + w)]; };
+  function mag(secs, om) {
+    let re = 1, im = 0;
+    for (const [b0, b1, a1] of secs) {
+      const c = Math.cos(om), s = Math.sin(om);
+      const nr = b0 + b1 * c, ni = -b1 * s, dr = 1 + a1 * c, di = -a1 * s, d = dr * dr + di * di;
+      const r = (nr * dr + ni * di) / d, i = (ni * dr - nr * di) / d;
+      [re, im] = [re * r - im * i, re * i + im * r];
+    }
+    return Math.hypot(re, im);
+  }
+  // Samme filtre som LydCore/Weighting.swift: første ordens seksjoner, bilineær med forvrengning, 0 dB ved 1 kHz
+  class Weight {
+    constructor(w, fs) {
+      this.fs = fs;
+      const s = w === 'A' ? [hp(F1, fs), hp(F1, fs), hp(F2, fs), hp(F3, fs), lp(F4, fs), lp(F4, fs)]
+              : w === 'C' ? [hp(F1, fs), hp(F1, fs), lp(F4, fs), lp(F4, fs)] : [];
+      this.secs = s;
+      this.n = s.length;
+      this.b0 = new Float64Array(s.map(x => x[0]));
+      this.b1 = new Float64Array(s.map(x => x[1]));
+      this.a1 = new Float64Array(s.map(x => x[2]));
+      this.x1 = new Float64Array(this.n);
+      this.y1 = new Float64Array(this.n);
+      const g = mag(s, 2 * Math.PI * 1000 / fs);
+      this.g = g > 0 ? 1 / g : 1;
+    }
+    dB(f) { return 20 * Math.log10(this.g * mag(this.secs, 2 * Math.PI * f / this.fs)); }
+    process(v) {
+      let y = v * this.g;
+      for (let i = 0; i < this.n; i++) {
+        const o = this.b0[i] * y + this.b1[i] * this.x1[i] - this.a1[i] * this.y1[i];
+        this.x1[i] = y; this.y1[i] = o; y = o;
+      }
+      return y;
+    }
+  }
+  const rawA = f => { const ff = f * f; return 20 * Math.log10(F4 * F4 * ff * ff / ((ff + F1 * F1) * Math.sqrt((ff + F2 * F2) * (ff + F3 * F3)) * (ff + F4 * F4))); };
+  const rawC = f => { const ff = f * f; return 20 * Math.log10(F4 * F4 * ff / ((ff + F1 * F1) * (ff + F4 * F4))); };
+  const nominal = (w, f) => w === 'A' ? rawA(f) - rawA(1000) : w === 'C' ? rawC(f) - rawC(1000) : 0;
+  // Samme regning som LevelAnalyzer.swift: Fast 125 ms, Leq per sekund, LCpeak og LAFmax
+  class Analyzer {
+    constructor(fs) {
+      this.fs = fs;
+      this.A = new Weight('A', fs); this.C = new Weight('C', fs);
+      this.aF = 1 - Math.exp(-1 / (0.125 * fs));
+      this.msAF = 0; this.msCF = 0; this.msZF = 0;
+      this.per = Math.max(1, Math.round(fs));
+      this.clear();
+    }
+    clear() { this.n = 0; this.accA = 0; this.accC = 0; this.accZ = 0; this.pkC = 0; this.pkZ = 0; this.maxAF = 0; }
+    push(v) {
+      const a = this.A.process(v), c = this.C.process(v);
+      const a2 = a * a, c2 = c * c, z2 = v * v;
+      this.msAF += this.aF * (a2 - this.msAF);
+      this.msCF += this.aF * (c2 - this.msCF);
+      this.msZF += this.aF * (z2 - this.msZF);
+      this.accA += a2; this.accC += c2; this.accZ += z2;
+      const ac = Math.abs(c), az = Math.abs(v);
+      if (ac > this.pkC) this.pkC = ac;
+      if (az > this.pkZ) this.pkZ = az;
+      if (this.msAF > this.maxAF) this.maxAF = this.msAF;
+      this.n++;
+    }
+  }
+  return { Weight, Analyzer, nominal };
+}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const L = dspLib();
+const KEY = '2easy-lydtest-';
+const load = k => { try { const v = localStorage.getItem(KEY + k); return v === null ? null : JSON.parse(v); } catch { return null; } };
+const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+const db = ms => ms > 0 ? 10 * Math.log10(ms) : -Infinity;
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace('.', ',').replace('-', '−') : '–';
+const sgn = (v, d = 1) => Number.isFinite(v) ? (v >= 0 ? '+' : '') + fmt(v, d) : '–';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const WORKLET = dspLib.toString() + `
+const L = dspLib();
+class Meter extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.ch = 0;
+    this.init();
+    this.port.onmessage = e => { if (e.data.ch !== undefined) { this.ch = e.data.ch; this.init(); } };
+  }
+  init() {
+    this.m = new L.Analyzer(sampleRate);
+    this.per = Math.round(sampleRate / 10);
+    this.accO = 0; this.accX = 0;
+    this.raw = new Float32Array(2048); this.ri = 0;
+  }
+  process(inputs, outputs) {
+    const inp = inputs[0] || [], nch = inp.length;
+    if (!nch) return true;
+    const ch = Math.min(this.ch, nch - 1), x = inp[ch], o = nch > 1 ? inp[ch === 0 ? 1 : 0] : null, m = this.m;
+    for (let i = 0; i < x.length; i++) {
+      const v = x[i];
+      m.push(v);
+      if (o) { const w = o[i]; this.accO += w * w; this.accX += v * w; }
+      this.raw[this.ri++] = v;
+      if (this.ri === this.raw.length) { this.port.postMessage({ raw: this.raw }, [this.raw.buffer]); this.raw = new Float32Array(2048); this.ri = 0; }
+      if (m.n >= this.per) {
+        this.port.postMessage({ b: { n: m.n, a: m.accA, c: m.accC, z: m.accZ, o: this.accO, x: this.accX, pkC: m.pkC, pkZ: m.pkZ,
+          af: m.msAF, cf: m.msCF, zf: m.msZF, nch, len: x.length } });
+        m.clear(); this.accO = 0; this.accX = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('meter', Meter);`;
+
+const CENTERS = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const EXACT = CENTERS.map((_, i) => 1000 * 2 ** (i - 5));
+const N = 16384;
+let ctx = null, stream = null, node = null, src = null, running = false, wake = null;
+let fsr = 48000, nch = 0, blockLen = 0, label = '', settings = {}, kind = 'mic';
+let blocks = [], secs = [], secBuf = [], spectra = [], lastMsg = 0;
+let ring = new Float32Array(N), ri = 0, fresh = 0;
+let offset = load('offset');
+let mark = null, calib = null;
+
+function setErr(t) { const e = $('err'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
+function units() { for (const u of document.querySelectorAll('.u')) u.textContent = offset === null ? 'dBFS' : 'dB'; }
+function lvl(ms) { return db(ms) + (offset ?? 0); }
+function sum(bs) {
+  let n = 0, a = 0, c = 0, z = 0, o = 0, x = 0, pc = 0, pz = 0;
+  for (const b of bs) { n += b.n; a += b.a; c += b.c; z += b.z; o += b.o; x += b.x; pc = Math.max(pc, b.pkC); pz = Math.max(pz, b.pkZ); }
+  return n ? { n, a: a / n, c: c / n, z: z / n, o: o / n, x: x / n, pc, pz } : null;
+}
+
+async function listDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  const keep = $('dev').value;
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  const opts = devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Inngang ' + (i + 1))}</option>`).join('');
+  $('dev').innerHTML = (opts || '<option value="">Standard inngang</option>')
+    + '<option value="tone">Intern testtone 1 kHz (−23 dBFS)</option><option value="pink">Intern rosa støy</option>';
+  if ([...$('dev').options].some(o => o.value === keep)) $('dev').value = keep;
+}
+
+function makeTest(k) {
+  if (k === 'tone') {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 1000; g.gain.value = 0.1; o.connect(g); o.start();
+    return g;
+  }
+  const n = Math.round(fsr * 8), buf = ctx.createBuffer(1, n, fsr), d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, s = 0, seed = 12345;
+  for (let i = 0; i < n; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const w = seed / 4294967296 * 2 - 1;
+    b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+    b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+    d[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926; s += d[i] * d[i];
+  }
+  const k2 = 0.05 / Math.sqrt(s / n);
+  for (let i = 0; i < n; i++) d[i] *= k2;
+  const bs = ctx.createBufferSource(); bs.buffer = buf; bs.loop = true; bs.start();
+  return bs;
+}
+
+function stop() {
+  running = false;
+  try { stream?.getTracks().forEach(t => t.stop()); } catch {}
+  try { ctx?.close(); } catch {}
+  try { wake?.release(); } catch {}
+  ctx = stream = node = src = wake = null;
+  $('status').textContent = 'Stoppet';
+  $('go').textContent = 'Start';
+}
+
+async function start() {
+  stop(); setErr('');
+  const choice = $('dev').value;
+  kind = choice === 'tone' || choice === 'pink' ? choice : 'mic';
+  if (kind === 'mic' && !window.isSecureContext) { setErr('Mikrofonen virker bare når siden er åpnet med https.'); return; }
+  if (kind === 'mic' && !navigator.mediaDevices?.getUserMedia) { setErr('Denne nettleseren gir ikke sider tilgang til mikrofonen.'); return; }
+  try {
+    ctx = new AudioContext({ latencyHint: 'playback' });
+    ctx.resume();
+    fsr = ctx.sampleRate;
+    if (!ctx.audioWorklet) throw new Error('Nettleseren mangler AudioWorklet. Siden må åpnes med https i en ny Safari.');
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+    let streamP = null;
+    if (kind === 'mic') {
+      const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } };
+      if (choice) a.deviceId = { exact: choice };
+      streamP = navigator.mediaDevices.getUserMedia({ audio: a });
+    }
+    await ctx.audioWorklet.addModule(url);
+    node = new AudioWorkletNode(ctx, 'meter', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+      channelCountMode: 'max', channelInterpretation: 'discrete' });
+    node.port.onmessage = onMsg;
+    node.port.postMessage({ ch: +$('ch').value });
+    const mute = ctx.createGain(); mute.gain.value = 0;
+    node.connect(mute).connect(ctx.destination);
+    if (kind === 'mic') {
+      stream = await streamP;
+      const tr = stream.getAudioTracks()[0];
+      settings = tr.getSettings ? tr.getSettings() : {};
+      label = tr.label || 'Ukjent inngang';
+      src = ctx.createMediaStreamSource(stream);
+      await listDevices();
+      if (settings.deviceId && [...$('dev').options].some(o => o.value === settings.deviceId)) $('dev').value = settings.deviceId;
+    } else {
+      settings = {}; label = kind === 'tone' ? 'Intern testtone 1 kHz' : 'Intern rosa støy';
+      src = makeTest(kind);
+    }
+    src.connect(node);
+    await ctx.resume();
+    blocks = []; secs = []; secBuf = []; spectra = []; fresh = 0; ri = 0; nch = 0; lastMsg = performance.now();
+    running = true;
+    $('status').textContent = 'Lytter'; $('go').textContent = 'Stopp'; $('strate').textContent = fsr;
+    keepAwake();
+    renderInfo();
+  } catch (e) {
+    stop();
+    const n = e && e.name;
+    setErr(n === 'NotAllowedError' ? 'Ingen tilgang til mikrofonen. Tillat mikrofon for siden (aA i adressefeltet → Nettstedinnstillinger) og trykk Start igjen.'
+      : n === 'OverconstrainedError' ? 'Safari godtok ikke innstillingene for inngangen (' + (e.constraint || '') + ').'
+      : n === 'NotFoundError' ? 'Fant ingen lydinngang. Er USB-kortet koblet til?'
+      : 'Kunne ikke starte: ' + (e && e.message || e));
+  }
+}
+
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+
+function onMsg(e) {
+  const d = e.data;
+  lastMsg = performance.now();
+  if (d.raw) { pushRaw(d.raw); return; }
+  const b = d.b;
+  nch = b.nch; blockLen = b.len;
+  blocks.push(b); if (blocks.length > 600) blocks.shift();
+  secBuf.push(b);
+  if (secBuf.length === 10) { const s = sum(secBuf); secs.push(s); if (secs.length > 120) secs.shift(); secBuf = []; }
+  if (calib) {
+    calib.bs.push(b);
+    if (calib.bs.length >= 30) {
+      const s = sum(calib.bs);
+      offset = Math.round((calib.ref - db(s.z)) * 100) / 100;
+      save('offset', offset);
+      $('calmsg').textContent = `Kalibrert til ${calib.ref} dB. Offset ${fmt(offset, 2)} dB. Kalibratorsignalet lå på ${fmt(db(s.z), 2)} dBFS.`;
+      $('off').value = offset;
+      calib = null; units();
+    } else {
+      $('calmsg').textContent = `Måler kalibratoren … ${Math.ceil((30 - calib.bs.length) / 10)} s`;
+    }
+  }
+}
+
+function pushRaw(a) {
+  for (let i = 0; i < a.length; i++) { ring[ri] = a[i]; ri = (ri + 1) & (N - 1); }
+  fresh += a.length;
+  if (fresh >= N / 2) { fresh = 0; spectra.push(octaves()); if (spectra.length > 4) spectra.shift(); }
+}
+
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+      }
+    }
+  }
+}
+
+function octaves() {
+  const re = new Float64Array(N), im = new Float64Array(N);
+  let w2 = 0;
+  for (let i = 0; i < N; i++) {
+    const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    re[i] = ring[(ri + i) & (N - 1)] * w; w2 += w * w;
+  }
+  fft(re, im);
+  const df = fsr / N, out = [];
+  for (const fc of EXACT) {
+    const lo = Math.max(1, Math.ceil(fc / Math.SQRT2 / df)), hi = Math.min(N / 2 - 1, Math.floor(fc * Math.SQRT2 / df));
+    if (fc * Math.SQRT2 > fsr / 2) { out.push(NaN); continue; }
+    let p = 0;
+    for (let k = lo; k <= hi; k++) p += re[k] * re[k] + im[k] * im[k];
+    out.push(2 * p / (N * w2));
+  }
+  return out;
+}
+
+function renderInfo() {
+  const flag = (v, good) => v === undefined ? '<span class="tag warn">Ikke oppgitt</span>'
+    : v === good ? `<span class="tag ok">${v ? 'På' : 'Av'}</span>` : `<span class="tag bad">${v ? 'På' : 'Av'} – gir feil måling</span>`;
+  const chText = nch ? `${nch} (Safari)` + (settings.channelCount ? ` · sporet sier ${settings.channelCount}` : '') : 'venter på lyd';
+  const rows = [
+    ['Inngang', esc(label)],
+    ['Samplerate', `${fsr} Hz` + (settings.sampleRate ? ` · sporet sier ${settings.sampleRate} Hz` : '')],
+    ['Kanaler', chText],
+    ['Ekkodemping', kind === 'mic' ? flag(settings.echoCancellation, false) : '–'],
+    ['Automatisk nivå', kind === 'mic' ? flag(settings.autoGainControl, false) : '–'],
+    ['Støydemping', kind === 'mic' ? flag(settings.noiseSuppression, false) : '–'],
+    ['Blokkstørrelse', blockLen ? `${blockLen} samples` : '–'],
+  ];
+  $('info').innerHTML = rows.map(([k, v]) => `<tr><th style="width:38%">${k}</th><td>${v}</td></tr>`).join('');
+}
+
+function render() {
+  if (!running) return;
+  if (performance.now() - lastMsg > 1500) $('status').textContent = 'Ingen lyd fra inngangen';
+  else $('status').textContent = 'Lytter';
+  const s = sum(blocks.slice(-10));
+  if (s) {
+    $('lz').textContent = fmt(lvl(s.z)); $('la').textContent = fmt(lvl(s.a)); $('lc').textContent = fmt(lvl(s.c));
+    $('pk').textContent = fmt(lvl(s.pc * s.pc)); $('fs').textContent = fmt(20 * Math.log10(s.pz || 1e-12));
+  }
+  // 1: stabilitet siste 30 s
+  const last30 = secs.slice(-30).map(x => db(x.z));
+  if (last30.length >= 10) {
+    const v = Math.max(...last30) - Math.min(...last30);
+    const k = Math.min(5, Math.floor(last30.length / 2));
+    const drift = last30.slice(-k).reduce((p, q) => p + q, 0) / k - last30.slice(0, k).reduce((p, q) => p + q, 0) / k;
+    $('t1').textContent = `±${fmt(v / 2, 2)} dB`;
+    const good = v <= 0.3 && Math.abs(drift) <= 0.2;
+    $('t1s').className = 'tag ' + (last30.length < 30 ? 'warn' : good ? 'ok' : 'bad');
+    $('t1s').textContent = last30.length < 30 ? `Måler … ${30 - last30.length} s igjen` : good ? 'Stabil' : `Kryper ${sgn(drift, 2)} dB`;
+  }
+  // 2: trinn
+  const s3 = sum(blocks.slice(-30));
+  if (mark !== null && s3) {
+    const d = db(s3.z) - mark;
+    $('t2').textContent = `${sgn(d, 2)} dB`;
+    const near = Math.abs(d - 20) <= 0.3;
+    $('t2s').className = 'tag ' + (near ? 'ok' : Math.abs(d) < 0.3 ? '' : 'warn');
+    $('t2s').textContent = near ? 'Riktig trinn' : Math.abs(d) < 0.3 ? 'Merket – bytt til 114 dB' : 'Skal være +20,0';
+  }
+  // 3: støygulv
+  if (last30.length) {
+    $('t3').textContent = `${fmt(Math.min(...last30) + (offset ?? 0))} ${offset === null ? 'dBFS' : 'dB'}`;
+  }
+  // 4: kanaler
+  if (s && nch) {
+    if (nch > 1 && s.o > 0) {
+      const r = s.x / Math.sqrt(s.z * s.o);
+      $('t4').textContent = `${nch} kanaler`;
+      $('t4s').className = 'tag ' + (r > 0.999 ? 'warn' : 'ok');
+      $('t4s').textContent = r > 0.999 ? 'Kanalene er like – Safari har slått dem sammen'
+        : `Andre kanal ${fmt(db(s.o) + (offset ?? 0))} ${offset === null ? 'dBFS' : 'dB'}`;
+    } else {
+      $('t4').textContent = `${nch} kanal${nch > 1 ? 'er' : ''}`;
+      $('t4s').className = 'tag'; $('t4s').textContent = nch > 1 ? 'Andre kanal er stille' : 'Safari gir én kanal';
+    }
+  }
+  renderBands(); draw(); renderInfo();
+}
+
+function renderBands() {
+  const n = spectra.length;
+  if (!n) { $('bands').innerHTML = CENTERS.map(() => '<div><i style="height:0"></i></div>').join(''); }
+  else {
+    const avg = CENTERS.map((_, i) => spectra.reduce((p, s) => p + s[i], 0) / n);
+    const lv = avg.map(v => Number.isFinite(v) ? lvl(v) : NaN);
+    const top = Math.max(...lv.filter(Number.isFinite));
+    $('bands').innerHTML = lv.map(v => Number.isFinite(v)
+      ? `<div><span>${fmt(v, 0)}</span><i style="height:${Math.max(1, Math.min(100, (v - (top - 50)) * 2))}%"></i></div>`
+      : '<div><span>–</span></div>').join('');
+  }
+  $('bandlab').innerHTML = CENTERS.map(f => `<span>${f >= 1000 ? f / 1000 + 'k' : String(f).replace('.', ',')}</span>`).join('');
+}
+
+const cv = $('graph');
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, r = devicePixelRatio || 1;
+  if (cv.width !== w * r || cv.height !== h * r) { cv.width = w * r; cv.height = h * r; }
+  const g = cv.getContext('2d');
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  const z = blocks.map(b => lvl(b.zf)), a = blocks.map(b => lvl(b.af));
+  const all = [...z, ...a].filter(Number.isFinite);
+  if (!all.length) return;
+  let hi = Math.ceil((Math.max(...all) + 2) / 10) * 10, lo = Math.floor((Math.min(...all) - 2) / 10) * 10;
+  if (hi - lo < 20) lo = hi - 20;
+  const ink = getComputedStyle(document.body).color;
+  g.font = '12px Inter, system-ui, sans-serif'; g.fillStyle = ink; g.globalAlpha = 0.6;
+  for (let v = lo; v <= hi; v += 10) {
+    const y = h - 6 - (v - lo) / (hi - lo) * (h - 12);
+    g.fillRect(36, y, w - 36, 0.5); g.fillText(String(v), 4, y + 4);
+  }
+  g.globalAlpha = 1;
+  const line = (arr, col, lw) => {
+    g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+    arr.forEach((v, i) => {
+      const x = 36 + (w - 40) * (i + 600 - arr.length) / 599, y = h - 6 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (h - 12);
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.stroke();
+  };
+  line(a, 'rgba(128,128,140,.8)', 1.5); line(z, '#1240e0', 2);
+}
+
+function selftest() {
+  const rate = fsr;
+  const T = [[31.5, 1.5, 1.5], [63, 1, 1], [125, 1, 1], [250, 1, 1], [500, 1, 1], [1000, 0.7, 0.7], [2000, 1, 1], [4000, 1, 1], [8000, 1.5, 2.5], [12500, 2, 5], [16000, 3.5, 17]];
+  const rows = []; let fails = 0;
+  for (const [f, up, dn] of T) {
+    if (f > 0.45 * rate) continue;
+    const res = {};
+    for (const w of ['A', 'C']) {
+      const W = new L.Weight(w, rate), n = Math.round(rate * 0.6), settle = Math.round(rate * 0.3);
+      let s = 0, z = 0;
+      for (let i = 0; i < n; i++) {
+        const x = Math.sin(2 * Math.PI * f * i / rate), y = W.process(x);
+        if (i >= settle) { s += y * y; z += x * x; }
+      }
+      const dev = 10 * Math.log10(s / z) - L.nominal(w, f);
+      const ok = dev <= up && dev >= -dn;
+      if (!ok) fails++;
+      res[w] = `<span class="${ok ? 'ok' : 'bad'}">${sgn(10 * Math.log10(s / z), 1)}</span> <small>(${sgn(dev, 2)})</small>`;
+    }
+    rows.push(`<tr><td>${f >= 1000 ? String(f / 1000).replace('.', ',') + ' kHz' : String(f).replace('.', ',') + ' Hz'}</td><td>A ${res.A}</td><td>C ${res.C}</td></tr>`);
+  }
+  let z = 0; const n = rate;
+  for (let i = 0; i < n; i++) { const x = Math.sin(2 * Math.PI * 1000 * i / rate); z += x * x; }
+  const fsDb = 10 * Math.log10(z / n), fsOk = Math.abs(fsDb + 3.01) < 0.01;
+  if (!fsOk) fails++;
+  rows.push(`<tr><td>Full sinus</td><td colspan="2"><span class="${fsOk ? 'ok' : 'bad'}">${fmt(fsDb, 2)} dBFS</span> (skal være −3,01, som Smaart)</td></tr>`);
+  $('selfrows').innerHTML = '<tr><th>Tone</th><th>A-veid (avvik)</th><th>C-veid (avvik)</th></tr>' + rows.join('');
+  $('selfsum').className = 'tag ' + (fails ? 'bad' : 'ok');
+  $('selfsum').textContent = fails ? `${fails} utenfor toleransen` : `OK ved ${rate} Hz`;
+  return fails ? `FEIL (${fails})` : `OK ved ${rate} Hz`;
+}
+
+function report() {
+  const s = sum(blocks.slice(-10)), u = offset === null ? 'dBFS' : 'dB';
+  const last30 = secs.slice(-30).map(x => db(x.z));
+  const bands = spectra.length ? CENTERS.map((f, i) => `${String(f).replace('.', ',')}: ${fmt(lvl(spectra.reduce((p, q) => p + q[i], 0) / spectra.length), 1)}`).join(' · ') : '–';
+  const s3 = sum(blocks.slice(-30));
+  const tri = v => v === undefined ? 'ikke oppgitt' : v ? 'PÅ' : 'av';
+  return [
+    `2Easy lydtest – ${new Date().toLocaleString('nb-NO')}`,
+    `Nettleser: ${navigator.userAgent}`,
+    `Inngang: ${label} · kanal ${+$('ch').value + 1} av ${nch || '?'} · blokk ${blockLen}`,
+    `Samplerate: ${fsr} Hz (sporet: ${settings.sampleRate ?? '?'}) · kanaler i sporet: ${settings.channelCount ?? '?'}`,
+    `Ekkodemping: ${tri(settings.echoCancellation)} · automatisk nivå: ${tri(settings.autoGainControl)} · støydemping: ${tri(settings.noiseSuppression)}`,
+    `Kalibrering: ${offset === null ? 'ingen' : 'offset ' + fmt(offset, 2) + ' dB'}`,
+    s ? `Nå (1 s): LAeq ${fmt(lvl(s.a))} · LCeq ${fmt(lvl(s.c))} · LZeq ${fmt(lvl(s.z))} · LCpeak ${fmt(lvl(s.pc * s.pc))} ${u} · topp ${fmt(20 * Math.log10(s.pz || 1e-12))} dBFS` : 'Nå: ingen lyd',
+    last30.length ? `Stabilitet (${last30.length} s): variasjon ${fmt(Math.max(...last30) - Math.min(...last30), 2)} dB · laveste ${fmt(Math.min(...last30) + (offset ?? 0))} ${u}` : 'Stabilitet: –',
+    mark !== null && s3 ? `Trinn fra merket: ${sgn(db(s3.z) - mark, 2)} dB` : 'Trinn: ikke merket',
+    s && nch > 1 && s.o > 0 ? `Kanaler: andre kanal ${fmt(db(s.o) + (offset ?? 0))} ${u}, korrelasjon ${fmt(s.x / Math.sqrt(s.z * s.o), 4)}` : `Kanaler: ${nch || '?'}`,
+    `Oktaver (${u}): ${bands}`,
+    `Selvtest: ${selftest()}`,
+  ].join('\n');
+}
+
+$('go').addEventListener('click', () => running ? stop() : start());
+$('dev').addEventListener('change', () => { if (running) start(); });
+$('ch').addEventListener('change', () => { node?.port.postMessage({ ch: +$('ch').value }); blocks = []; secs = []; secBuf = []; spectra = []; mark = null; });
+$('cal94').addEventListener('click', () => { if (running) { calib = { ref: 94, bs: [] }; } else setErr('Trykk Start først.'); });
+$('cal114').addEventListener('click', () => { if (running) { calib = { ref: 114, bs: [] }; } else setErr('Trykk Start først.'); });
+$('offset').addEventListener('click', () => {
+  const v = parseFloat(String($('off').value).replace(',', '.'));
+  if (Number.isFinite(v)) { offset = v; save('offset', v); $('calmsg').textContent = `Offset ${fmt(v, 2)} dB lagt inn for hånd.`; units(); }
+});
+$('nocal').addEventListener('click', () => { offset = null; save('offset', null); $('off').value = ''; $('calmsg').textContent = 'Ikke kalibrert: tallene vises i dBFS.'; units(); });
+$('mark').addEventListener('click', () => {
+  const s3 = sum(blocks.slice(-30));
+  if (!s3) { setErr('Trykk Start først.'); return; }
+  mark = db(s3.z); $('t2').textContent = '+0,00 dB'; $('t2s').className = 'tag'; $('t2s').textContent = 'Merket – bytt til 114 dB';
+});
+$('self').addEventListener('click', selftest);
+$('copy').addEventListener('click', async () => {
+  const t = report(), ta = $('report');
+  ta.value = t; ta.style.display = 'block';
+  try { await navigator.clipboard.writeText(t); $('copied').style.display = 'inline-block'; setTimeout(() => $('copied').style.display = 'none', 2500); }
+  catch { ta.select(); }
+});
+document.addEventListener('visibilitychange', () => { if (running && document.visibilityState === 'visible') keepAwake(); });
+
+if (offset !== null) { $('off').value = offset; $('calmsg').textContent = `Offset ${fmt(offset, 2)} dB fra forrige gang.`; }
+units(); renderBands();
+if (!window.isSecureContext) setErr('Siden er ikke åpnet med https, så mikrofonen virker ikke her. Testtonene virker.');
+setInterval(render, 200);
+}
+</script>
+</body>
+</html>
