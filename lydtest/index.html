@@ -250,7 +250,7 @@ const CENTERS = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const EXACT = CENTERS.map((_, i) => 1000 * 2 ** (i - 5));
 const N = 16384;
 let ctx = null, stream = null, node = null, src = null, running = false, wake = null;
-let fsr = 48000, nch = 0, blockLen = 0, label = '', settings = {}, kind = 'mic';
+let fsr = 48000, nch = 0, blockLen = 0, label = '', settings = {}, caps = {}, kind = 'mic';
 let blocks = [], secs = [], secBuf = [], spectra = [], lastMsg = 0;
 let ring = new Float32Array(N), ri = 0, fresh = 0;
 let offset = load('offset');
@@ -320,7 +320,7 @@ async function start() {
     const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
     let streamP = null;
     if (kind === 'mic') {
-      const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } };
+      const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: fsr } };
       if (choice) a.deviceId = { exact: choice };
       streamP = navigator.mediaDevices.getUserMedia({ audio: a });
     }
@@ -335,12 +335,13 @@ async function start() {
       stream = await streamP;
       const tr = stream.getAudioTracks()[0];
       settings = tr.getSettings ? tr.getSettings() : {};
+      caps = tr.getCapabilities ? tr.getCapabilities() : {};
       label = tr.label || 'Ukjent inngang';
       src = ctx.createMediaStreamSource(stream);
       await listDevices();
       if (settings.deviceId && [...$('dev').options].some(o => o.value === settings.deviceId)) $('dev').value = settings.deviceId;
     } else {
-      settings = {}; label = kind === 'tone' ? 'Intern testtone 1 kHz' : 'Intern rosa støy';
+      settings = {}; caps = {}; label = kind === 'tone' ? 'Intern testtone 1 kHz' : 'Intern rosa støy';
       src = makeTest(kind);
     }
     src.connect(node);
@@ -433,17 +434,33 @@ function octaves() {
   return out;
 }
 
+function capsText() {
+  if (!caps || !Object.keys(caps).length) return 'ikke oppgitt';
+  const r = v => v && typeof v === 'object' && 'min' in v ? (v.min === v.max ? String(v.min) : v.min + '–' + v.max) : '?';
+  const b = v => !Array.isArray(v) ? 'ikke oppgitt' : !v.includes(true) ? 'alltid av' : v.includes(false) ? 'kan slås av' : 'kan ikke slås av';
+  return `samplerate ${r(caps.sampleRate)} Hz · kanaler ${r(caps.channelCount)} · ekkodemping ${b(caps.echoCancellation)}`
+    + ` · automatisk nivå ${b(caps.autoGainControl)} · støydemping ${b(caps.noiseSuppression)}`;
+}
+
+function rateNote() {
+  const t = settings.sampleRate;
+  if (!t) return '';
+  return t < fsr ? ` <span class="tag warn">Safari tar opp med ${t} Hz: ingenting over ${fmt(t / 2000, 0)} kHz</span>`
+    : ' <span class="tag ok">Full samplerate</span>';
+}
+
 function renderInfo() {
   const flag = (v, good) => v === undefined ? '<span class="tag warn">Ikke oppgitt</span>'
     : v === good ? `<span class="tag ok">${v ? 'På' : 'Av'}</span>` : `<span class="tag bad">${v ? 'På' : 'Av'} – gir feil måling</span>`;
   const chText = nch ? `${nch} (Safari)` + (settings.channelCount ? ` · sporet sier ${settings.channelCount}` : '') : 'venter på lyd';
   const rows = [
     ['Inngang', esc(label)],
-    ['Samplerate', `${fsr} Hz` + (settings.sampleRate ? ` · sporet sier ${settings.sampleRate} Hz` : '')],
+    ['Samplerate', `${fsr} Hz` + (settings.sampleRate ? ` · sporet sier ${settings.sampleRate} Hz` : '') + rateNote()],
     ['Kanaler', chText],
     ['Ekkodemping', kind === 'mic' ? flag(settings.echoCancellation, false) : '–'],
     ['Automatisk nivå', kind === 'mic' ? flag(settings.autoGainControl, false) : '–'],
     ['Støydemping', kind === 'mic' ? flag(settings.noiseSuppression, false) : '–'],
+    ['Safari støtter', kind === 'mic' ? esc(capsText()) : '–'],
     ['Blokkstørrelse', blockLen ? `${blockLen} samples` : '–'],
   ];
   $('info').innerHTML = rows.map(([k, v]) => `<tr><th style="width:38%">${k}</th><td>${v}</td></tr>`).join('');
@@ -585,6 +602,7 @@ function report() {
     `Inngang: ${label} · kanal ${+$('ch').value + 1} av ${nch || '?'} · blokk ${blockLen}`,
     `Samplerate: ${fsr} Hz (sporet: ${settings.sampleRate ?? '?'}) · kanaler i sporet: ${settings.channelCount ?? '?'}`,
     `Ekkodemping: ${tri(settings.echoCancellation)} · automatisk nivå: ${tri(settings.autoGainControl)} · støydemping: ${tri(settings.noiseSuppression)}`,
+    `Safari støtter: ${capsText()}`,
     `Kalibrering: ${offset === null ? 'ingen' : 'offset ' + fmt(offset, 2) + ' dB'}`,
     s ? `Nå (1 s): LAeq ${fmt(lvl(s.a))} · LCeq ${fmt(lvl(s.c))} · LZeq ${fmt(lvl(s.z))} · LCpeak ${fmt(lvl(s.pc * s.pc))} ${u} · topp ${fmt(20 * Math.log10(s.pz || 1e-12))} dBFS` : 'Nå: ingen lyd',
     last30.length ? `Stabilitet (${last30.length} s): variasjon ${fmt(Math.max(...last30) - Math.min(...last30), 2)} dB · laveste ${fmt(Math.min(...last30) + (offset ?? 0))} ${u}` : 'Stabilitet: –',
