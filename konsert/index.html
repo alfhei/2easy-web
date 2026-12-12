@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="2Easy Konsert">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>2Easy Konsert</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#181b21;--line:rgba(255,255,255,.07);--ok:#38d678;--warn:#ffc42e;--over:#ff4745;--cw:#ff9933;--dim:rgba(255,255,255,.55);--blue:#5ca8ff;--chip:rgba(255,255,255,.09)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font:16px/1.3 system-ui,-apple-system,"Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{overflow:hidden;-webkit-user-select:none;user-select:none}
+.num{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.grow{flex:1}
+#app{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+
+/* Toppen */
+#top{display:flex;align-items:center;gap:10px;min-height:46px;flex:none}
+.brand{display:flex;align-items:center;gap:8px;flex:none}
+.logo{font-size:26px;font-weight:800;letter-spacing:-.3px}
+.mode{font-size:12px;font-weight:800;letter-spacing:1.2px;color:var(--blue);background:rgba(92,168,255,.18);padding:4px 8px;border-radius:99px}
+.pill{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:10px;background:var(--chip);font-size:16px;font-weight:600;white-space:nowrap;flex:none}
+.pill:active{background:rgba(255,255,255,.18)}
+.pill.small{min-height:36px;padding:0 12px;font-size:14px}
+.pill.go{background:var(--ok);color:#000}
+.pill:disabled{opacity:.4}
+.pill .i{font-size:1.05em;line-height:1}
+#chipBox{display:flex;gap:8px;flex:0 1 auto;overflow:hidden}
+#inChip,#calChip{max-width:30vw;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+@media (max-aspect-ratio:1/1){#top{flex-wrap:wrap;row-gap:8px}#chipBox{order:9;flex:1 0 100%}#inChip{max-width:65%}#calChip{max-width:35%}}
+#inChip span,#calChip span{overflow:hidden;text-overflow:ellipsis}
+.clk{display:flex;align-items:center;gap:14px;flex:none}
+.el{display:flex;flex-direction:column;align-items:flex-end}
+.el b,.clk>b{font-size:20px}
+.el small{font-size:11px;color:var(--dim)}
+.clk>b{color:var(--dim)}
+
+/* Meldinger */
+#banners{display:flex;flex-direction:column;gap:8px;flex:none}
+#banners:empty{display:none}
+.banner{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 14px;border-radius:12px;border:1px solid;font-size:15px;font-weight:500;min-height:48px}
+.banner .i{font-size:18px;font-weight:700}
+.banner .t{flex:1}
+
+/* Fliser */
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+#tiles{display:grid;gap:12px;grid-template-columns:minmax(0,45fr) minmax(0,27.5fr) minmax(0,27.5fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hm la lc" "hm m1 pk";height:clamp(290px,43dvh,420px);flex:none}
+.hm{grid-area:hm;display:flex;gap:12px;min-height:0}
+#liveA{grid-area:la}#liveC{grid-area:lc}#m1{grid-area:m1}#pk{grid-area:pk}
+@media (max-aspect-ratio:1/1){
+  #tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:clamp(280px,26dvh,340px) 160px 140px;grid-template-areas:"hm hm" "la lc" "m1 pk";height:auto}
+}
+.row{display:flex;align-items:center;gap:8px}
+.ttl{font-size:22px;font-weight:800}
+.sub{font-size:13px;color:var(--dim)}
+.hero{flex:1;padding:18px;border-radius:14px;border-width:1.5px;container-type:inline-size}
+.badge{font-size:13px;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:99px}
+.badge:empty{display:none}
+.big{display:flex;align-items:baseline;gap:8px;margin:6px 0 4px}
+#heroNum{font-size:min(136px,27cqi)}
+.big .u{font-size:max(30px,min(30px,6cqi));font-weight:600;color:var(--dim)}
+.limitbar{position:relative;height:16px;border-radius:99px;background:rgba(255,255,255,.08);flex:none}
+.limitbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--ok),var(--ok),var(--warn),var(--over));min-width:8px}
+.limitbar .mk{position:absolute;top:0;bottom:0}
+.foot{font-size:13px;font-weight:500;color:var(--dim);justify-content:space-between;margin-top:6px}
+.allowed{margin-top:auto;font-size:15px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.margin{width:92px;flex:none;padding:12px;align-items:center;gap:8px}
+.mlabel{font-size:12px;font-weight:800;letter-spacing:1.2px;color:var(--dim)}
+.boxes{flex:1;width:100%;display:flex;flex-direction:column;gap:4px;min-height:0}
+.box{flex:1;border-radius:4px;border:1px solid;min-height:6px}
+.zero{height:12px;flex:none;display:flex;align-items:center}
+.zero div{height:3px;width:100%;border-radius:2px;background:rgba(255,255,255,.6)}
+.mnote{font-size:11px;color:var(--dim)}
+.live{container-type:inline-size;padding:12px 16px}
+.live .num{font-size:min(78px,26cqi)}
+.live .u,.metric .u{font-size:18px;font-weight:600;color:var(--dim)}
+.livebar{position:relative;height:12px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:auto;flex:none;overflow:hidden}
+.livebar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;min-width:4px;transition:width .06s linear}
+.livebar .tk{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.12)}
+.livebar .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.chip{min-height:36px;padding:0 14px;border-radius:99px;background:rgba(255,255,255,.08);font-size:14px;font-weight:600}
+.chip.on{background:#fff;color:#000}
+.metric{container-type:inline-size}
+.metric .lbl{font-size:16px;font-weight:700;color:var(--dim)}
+.metric .num{font-size:min(60px,21cqi)}
+.metric .note{margin-top:auto;font-size:12.5px;color:var(--dim)}
+
+/* Historikk */
+.hist{flex:1;min-height:170px;padding:14px}
+.hist h3{margin:0;font-size:17px;font-weight:700}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden}
+.legend i{display:inline-block;vertical-align:middle;margin-right:5px}
+.chips{display:flex;gap:6px;flex:none}
+.chartbox{position:relative;flex:1;min-height:0;margin-top:8px}
+#chart{position:absolute;inset:0;width:100%;height:100%}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--dim)}
+.empty .i{font-size:30px}
+
+/* Oppsett */
+dialog{background:#1c1c1e;color:#fff;border:0;border-radius:16px;padding:0;width:min(720px,94vw);max-height:90dvh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:12px 16px;background:#1c1c1e;border-bottom:1px solid rgba(255,255,255,.08)}
+.dhead h2{flex:1;text-align:center;margin:0;font-size:17px}
+.dbody{padding:4px 20px 24px}
+.sec h4{margin:22px 4px 8px;font-size:15px;font-weight:600;color:rgba(255,255,255,.6)}
+.group{background:#2c2c2e;border-radius:12px}
+.item{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:50px;border-top:1px solid rgba(255,255,255,.08)}
+.item:first-child{border-top:0}
+.item label,.item .k{flex:1}
+.item .v{color:rgba(255,255,255,.6);text-align:right}
+.foot2{font-size:13px;color:rgba(255,255,255,.6);margin:8px 4px 0;line-height:1.4}
+input{-webkit-user-select:text;user-select:text}
+select,input{font:inherit;font-size:16px;color:#fff;background:#3a3a3c;border:0;border-radius:8px;min-height:40px;padding:0 10px;max-width:60%}
+input[type=text]{width:120px;text-align:right}
+.btn2{min-height:40px;padding:0 14px;border-radius:8px;background:rgba(92,168,255,.18);color:var(--blue);font-weight:600}
+.btn2:disabled{opacity:.4}
+.btn2.red{background:rgba(255,71,69,.15);color:var(--over)}
+.seg{display:flex;background:#3a3a3c;border-radius:9px;padding:2px;gap:2px}
+.seg button{min-height:36px;padding:0 16px;border-radius:7px;font-weight:600}
+.seg button.on{background:#636366}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:44px;height:36px;border-radius:8px;background:#3a3a3c;font-size:20px;font-weight:600}
+.step b{min-width:92px;text-align:center;font-weight:600}
+.tog{position:relative;width:51px;height:31px;border-radius:99px;background:#39393d;flex:none;transition:background .2s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog.on{background:#34c759}.tog.on::after{transform:translateX(20px)}
+.prog{height:6px;border-radius:99px;background:#3a3a3c;overflow:hidden}.prog div{height:100%;background:var(--blue);width:0}
+.ask{padding:20px;text-align:center}
+.ask h3{margin:4px 0 8px}
+.ask p{color:rgba(255,255,255,.7);margin:0 0 16px}
+.ask .btns{display:flex;flex-direction:column;gap:8px}
+.ask .btns button{min-height:46px;border-radius:10px;background:#3a3a3c;font-weight:600}
+.ask .btns .red{color:var(--over)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo">2Easy</span><span class="mode">KONSERT</span></div>
+    <div id="chipBox"><button class="pill small" id="inChip"></button><button class="pill small" id="calChip"></button></div>
+    <div class="grow"></div>
+    <div class="clk"><div class="el"><b class="num" id="elapsed">0:00:00</b><small>målt</small></div><b class="num" id="clock">--:--</b></div>
+    <button class="pill go" id="goBtn"></button>
+    <button class="pill" id="newBtn"><span class="i">↺</span> Ny måling</button>
+    <button class="pill" id="setupBtn"><span class="i">⚙︎</span> Oppsett</button>
+  </header>
+  <div id="banners"></div>
+  <main id="tiles">
+    <div class="hm">
+      <section class="tile hero" id="hero">
+        <div class="row"><span class="ttl" id="heroTtl">LAeq 15 min</span><span class="sub">glidende</span><span class="grow"></span><span class="badge" id="heroBadge"></span></div>
+        <div class="big"><span class="num" id="heroNum">––,–</span><span class="u">dB</span></div>
+        <div class="limitbar" id="limitBar"><div class="fill"></div><div class="mk" style="width:2px;background:var(--warn)"></div><div class="mk" style="width:3px;background:#fff"></div></div>
+        <div class="row foot"><span id="heroLimit"></span><span id="heroMargin"></span></div>
+        <div class="allowed"><span>◷</span> Maks snitt neste minutt: <b id="allowed">–</b></div>
+      </section>
+      <section class="tile margin" id="margin">
+        <div class="mlabel">MARGIN</div>
+        <div class="boxes" id="boxes"></div>
+        <div class="mnote" id="marginNote">venter</div>
+      </section>
+    </div>
+    <section class="tile live" id="liveA"></section>
+    <section class="tile live" id="liveC"></section>
+    <section class="tile metric" id="m1"></section>
+    <section class="tile metric" id="pk"></section>
+  </main>
+  <section class="tile hist">
+    <div class="row" style="gap:14px">
+      <h3>Historikk</h3>
+      <div class="legend"><span><i style="width:10px;height:10px;border-radius:2px;background:rgba(56,214,120,.6)"></i>LAeq 1 min</span><span><i style="width:16px;height:3px;border-radius:2px;background:#fff"></i><span id="lgA">LAeq 15 min glidende</span></span><span><i style="width:16px;height:3px;border-radius:2px;background:var(--cw)"></i><span id="lgC">LCeq 15 min</span></span></div>
+      <span class="grow"></span>
+      <div class="chips" id="ranges"></div>
+    </div>
+    <div class="chartbox"><canvas id="chart"></canvas><div class="empty" id="empty"><span class="i">〰︎</span><span id="emptyText"></span></div></div>
+  </section>
+</div>
+
+<dialog id="setup">
+  <div class="dhead"><span style="width:70px"></span><h2>Oppsett</h2><button class="btn2" id="done" style="width:70px">Ferdig</button></div>
+  <div class="dbody" id="setupBody"></div>
+</dialog>
+<dialog id="ask" style="width:min(420px,92vw)"><div class="ask" id="askBody"></div></dialog>
+
+<script id="dsp">
+// Samme regning som LydCore i 2Easy (Weighting.swift og LevelAnalyzer.swift). Kontrollert mot Swift-koden med samme signal.
+function dspLib() {
+  const F1 = 20.598997, F2 = 107.65265, F3 = 737.86223, F4 = 12194.217;
+  const omega = (fc, fs) => fc < 0.49 * fs ? 2 * fs * Math.tan(Math.PI * fc / fs) : 2 * Math.PI * fc;
+  const hp = (fc, fs) => { const k = 2 * fs, w = omega(fc, fs); return [k / (k + w), -k / (k + w), (w - k) / (k + w)]; };
+  const lp = (fc, fs) => { const k = 2 * fs, w = omega(fc, fs); return [w / (k + w), w / (k + w), (w - k) / (k + w)]; };
+  function mag(secs, om) {
+    let re = 1, im = 0;
+    for (const [b0, b1, a1] of secs) {
+      const c = Math.cos(om), s = Math.sin(om);
+      const nr = b0 + b1 * c, ni = -b1 * s, dr = 1 + a1 * c, di = -a1 * s, d = dr * dr + di * di;
+      const r = (nr * dr + ni * di) / d, i = (ni * dr - nr * di) / d;
+      [re, im] = [re * r - im * i, re * i + im * r];
+    }
+    return Math.hypot(re, im);
+  }
+  class Weight {
+    constructor(w, fs) {
+      const s = w === 'A' ? [hp(F1, fs), hp(F1, fs), hp(F2, fs), hp(F3, fs), lp(F4, fs), lp(F4, fs)]
+              : [hp(F1, fs), hp(F1, fs), lp(F4, fs), lp(F4, fs)];
+      this.n = s.length;
+      this.b0 = new Float64Array(s.map(x => x[0]));
+      this.b1 = new Float64Array(s.map(x => x[1]));
+      this.a1 = new Float64Array(s.map(x => x[2]));
+      this.x1 = new Float64Array(this.n);
+      this.y1 = new Float64Array(this.n);
+      const g = mag(s, 2 * Math.PI * 1000 / fs);
+      this.g = g > 0 ? 1 / g : 1;
+    }
+    process(v) {
+      let y = v * this.g;
+      for (let i = 0; i < this.n; i++) {
+        const o = this.b0[i] * y + this.b1[i] * this.x1[i] - this.a1[i] * this.y1[i];
+        this.x1[i] = y; this.y1[i] = o; y = o;
+      }
+      return y;
+    }
+  }
+  // Som LevelAnalyzer.swift: Fast 125 ms og Slow 1 s, Leq per sekund, LCpeak og LAFmax
+  class Meter {
+    constructor(fs) {
+      this.A = new Weight('A', fs); this.C = new Weight('C', fs);
+      this.aF = 1 - Math.exp(-1 / (0.125 * fs));
+      this.aS = 1 - Math.exp(-1 / (1.0 * fs));
+      this.msAF = 0; this.msAS = 0; this.msCF = 0; this.msCS = 0; this.msZF = 0;
+      this.per = Math.max(1, Math.round(fs));
+      this.livePeak = 0;
+      this.clear();
+    }
+    clear() { this.count = 0; this.accA = 0; this.accC = 0; this.accZ = 0; this.peakC = 0; this.maxAF = 0; }
+    /** Gir true når et helt sekund er samlet */
+    push(v) {
+      const a = this.A.process(v), c = this.C.process(v);
+      const a2 = a * a, c2 = c * c, z2 = v * v;
+      this.msAF += this.aF * (a2 - this.msAF);
+      this.msAS += this.aS * (a2 - this.msAS);
+      this.msCF += this.aF * (c2 - this.msCF);
+      this.msCS += this.aS * (c2 - this.msCS);
+      this.msZF += this.aF * (z2 - this.msZF);
+      this.accA += a2; this.accC += c2; this.accZ += z2;
+      const ac = Math.abs(c);
+      if (ac > this.peakC) this.peakC = ac;
+      if (ac > this.livePeak) this.livePeak = ac;
+      if (this.msAF > this.maxAF) this.maxAF = this.msAF;
+      this.count++;
+      return this.count >= this.per;
+    }
+    /** Middelkvadrat for sekundet (uten kalibrering) */
+    second() {
+      const n = this.count;
+      const r = { a: this.accA / n, c: this.accC / n, z: this.accZ / n, pk: this.peakC * this.peakC, mx: this.maxAF };
+      this.clear();
+      return r;
+    }
+    live() {
+      const r = { af: this.msAF, as: this.msAS, cf: this.msCF, cs: this.msCS, zf: this.msZF, pk: this.livePeak * this.livePeak };
+      this.livePeak = 0;
+      return r;
+    }
+  }
+  // Simulert konsertlyd (rosa støy + bass), som DemoSignal i Mac-appen
+  class Demo {
+    constructor(fs) {
+      this.fs = fs; this.t = 0; this.b0 = 0; this.b1 = 0; this.b2 = 0; this.bass = 0; this.bass2 = 0; this.norm = 0.1; this.seed = 42;
+      this.coef = 1 - Math.exp(-2 * Math.PI * 70 / fs);
+    }
+    target(t) {
+      const cycle = t % 240;
+      if (cycle > 215) return 82;
+      return 101 + 3 * Math.sin(2 * Math.PI * t / 32) + 1.5 * Math.sin(2 * Math.PI * t / 7);
+    }
+    generate(p, count, off) {
+      const amp = Math.pow(10, (this.target(this.t) - off) / 20);
+      for (let i = 0; i < count; i++) {
+        this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+        const white = this.seed / 4294967296 * 2 - 1;
+        this.b0 = 0.99765 * this.b0 + white * 0.0990460;
+        this.b1 = 0.96300 * this.b1 + white * 0.2965164;
+        this.b2 = 0.57000 * this.b2 + white * 1.0526913;
+        const pink = this.b0 + this.b1 + this.b2 + white * 0.1848;
+        this.bass += this.coef * (white - this.bass);
+        this.bass2 += this.coef * (this.bass - this.bass2);
+        const x = pink * 0.25 + this.bass2 * 9;
+        this.norm += 0.00002 * (x * x - this.norm);
+        p[i] = amp * x / Math.sqrt(Math.max(this.norm, 1e-9));
+        this.t += 1 / this.fs;
+      }
+    }
+  }
+  return { Weight, Meter, Demo };
+}
+</script>
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const VERSION = 'web 0.1 (11.12.2026)';
+const KEY = '2easy-konsert-';
+const load = (k, d = null) => { try { const v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+const save = (k, v) => { try { if (v === null) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pad = n => String(n).padStart(2, '0');
+
+// ---------- Tall og tekst (som Fmt i Mac-appen) ----------
+const fdb = (v, d = 1) => (v !== null && Number.isFinite(v) && v > 0) ? v.toFixed(d).replace('.', ',') : (d === 0 ? '––' : '––,–');
+const fsigned = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
+const fgain = v => (v === Math.round(v) ? v.toFixed(0) : v.toFixed(1)).replace('.', ',');
+const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const fclock = s => { const t = Math.max(0, Math.floor(s)); return `${Math.floor(t / 3600)}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`; };
+const fdur = s => { const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t ${m % 60} min` : `${m} min`; };
+const fdate = ms => { const d = new Date(ms); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${hhmm(ms)}`; };
+const relDay = ms => {
+  const a = new Date(ms), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
+  const days = Math.round((b - a) / 864e5);
+  return days < 1 ? 'i dag' : days === 1 ? 'i går' : days < 7 ? `${days} dager siden` : `${new Date(ms).getDate()}.${new Date(ms).getMonth() + 1}.`;
+};
+const db = ms => 10 * Math.log10(Math.max(ms, 1e-30));
+const energy = l => Number.isFinite(l) ? Math.pow(10, (l - 100) / 10) : 0;
+const level = e => e > 0 ? 100 + 10 * Math.log10(e) : -Infinity;
+const avgLevel = ls => ls.length ? level(ls.reduce((s, l) => s + energy(l), 0) / ls.length) : -Infinity;
+
+const HEX = { neutral: '#ffffff', ok: '#38d678', warning: '#ffc42e', over: '#ff4745' };
+const LABEL = { neutral: '', ok: 'OK', warning: 'NÆR GRENSEN', over: 'OVER GRENSEN' };
+function status(v, limit, margin) {
+  if (v === null || v === undefined || !Number.isFinite(v) || limit === null || limit === undefined) return 'neutral';
+  return v > limit ? 'over' : v >= limit - margin ? 'warning' : 'ok';
+}
+const has = v => v !== null && v !== undefined && Number.isFinite(v) && v > 0;
+const numColor = (v, hex) => has(v) ? hex : 'rgba(255,255,255,.28)';
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+// ---------- Historikk (som LevelHistory.swift) ----------
+class History {
+  constructor(recs = []) { this.r = []; this.cA = [0]; this.cC = [0]; for (const x of recs) this.push(x); }
+  push(x) { this.r.push(x); this.cA.push(this.cA[this.cA.length - 1] + energy(x.a)); this.cC.push(this.cC[this.cC.length - 1] + energy(x.c)); }
+  get n() { return this.r.length; }
+  after(t) { let lo = 0, hi = this.r.length; while (lo < hi) { const m = (lo + hi) >> 1; if (this.r[m].t > t) hi = m; else lo = m + 1; } return lo; }
+  win(sec, end) { return [this.after(this.r[end].t - sec * 1000 + 500), end + 1]; }
+  leqR(w, a, b) { if (b <= a || a < 0 || b > this.n) return null; const c = w === 'A' ? this.cA : this.cC; return level((c[b] - c[a]) / (b - a)); }
+  leq(w, sec) { if (!this.n) return null; const [a, b] = this.win(sec, this.n - 1); return this.leqR(w, a, b); }
+  maxLast(k, sec) { if (!this.n) return null; const [a, b] = this.win(sec, this.n - 1); let m = -Infinity; for (let i = a; i < b; i++) if (this.r[i][k] > m) m = this.r[i][k]; return m; }
+  allowed(limit, window, look = 60) {
+    if (!this.n || window <= look) return null;
+    const keep = this.after(this.r[this.n - 1].t - (window - look) * 1000 + 500);
+    const n = this.n - keep, sum = this.cA[this.n] - this.cA[keep];
+    const budget = energy(limit) * (n + look) - sum;
+    return budget > 0 ? level(budget / look) : -Infinity;
+  }
+  sliding(w, window, step, from, to) {
+    const out = []; if (!this.n) return out;
+    const end = Math.min(to, this.n), start = Math.max(0, Math.min(from, this.n - 1));
+    if (start >= end) return out;
+    for (let i = start; i < end; i += Math.max(1, step)) {
+      const [a, b] = this.win(window, i); const l = this.leqR(w, a, b); if (l !== null) out.push({ t: this.r[i].t, l });
+    }
+    const last = out[out.length - 1];
+    if (last && last.t !== this.r[end - 1].t) { const [a, b] = this.win(window, end - 1); const l = this.leqR(w, a, b); if (l !== null) out.push({ t: this.r[end - 1].t, l }); }
+    return out;
+  }
+  minutes(from) {
+    const out = []; let key = null, sA = 0, n = 0;
+    const flush = () => { if (n) out.push({ t: key * 60000, a: level(sA / n) }); };
+    for (let i = from; i < this.n; i++) {
+      const r = this.r[i], k = Math.floor(r.t / 60000);
+      if (k !== key) { flush(); key = k; sA = 0; n = 0; }
+      sA += energy(r.a); n++;
+    }
+    flush();
+    return out;
+  }
+}
+
+// ---------- Innstillinger ----------
+const DEFAULT_LIMITS = { windowMinutes: 15, laeq: 99, lceqEnabled: false, lceq: 115, lcpeakEnabled: true, lcpeak: 135, warningMargin: 3 };
+const settings = Object.assign({ limits: { ...DEFAULT_LIMITS }, deviceId: '', deviceLabel: '', channel: 0, calibrations: {}, liveSlow: false, demo: false, chartRange: '1 t' }, load('innstillinger', {}));
+settings.limits = Object.assign({ ...DEFAULT_LIMITS }, settings.limits);
+const saveSettings = () => save('innstillinger', settings);
+const RANGES = { '15 min': 900, '1 t': 3600, '3 t': 10800, 'Alt': null };
+const TEST = new URLSearchParams(location.search).get('test'); // «tone»: intern 1 kHz, bare til testing
+
+// ---------- Tilstand ----------
+let ctx = null, stream = null, node = null, src = null, wake = null;
+let running = false, wantRunning = false, problem = null, current = null, lostInput = null;
+let lastData = 0, signalLost = false, trackMuted = false;
+let hist = new History(), logged = [], resumedFrom = null;
+let calRun = null, calResult = null;
+let devices = [];
+let tick = 0;
+
+const silent = { af: -Infinity, as: -Infinity, cf: -Infinity, cs: -Infinity, zf: -Infinity, pk: -Infinity, raw: -Infinity };
+const live = { levels: silent, shown: silent, shownPeak: -Infinity, pending: null, pendingPeak: -Infinity, shownT: 0 };
+function liveUpdate(l, now) {
+  live.levels = l;
+  if (live.pending) { const p = live.pending; for (const k in p) if (l[k] > p[k]) p[k] = l[k]; } else live.pending = { ...l };
+  if (l.pk > live.pendingPeak) live.pendingPeak = l.pk;
+  if (now - live.shownT >= 1000) { live.shown = live.pending; live.shownPeak = live.pendingPeak; live.pending = null; live.pendingPeak = -Infinity; live.shownT = now; }
+}
+function liveClear() { live.levels = silent; live.shown = silent; live.shownPeak = -Infinity; live.pending = null; live.pendingPeak = -Infinity; live.shownT = 0; }
+
+function calKey() {
+  if (settings.demo) return 'demo';
+  if (TEST) return 'test';
+  const name = current?.label || settings.deviceLabel || 'auto';
+  return `${name}#${settings.channel}`;
+}
+const cal = () => settings.calibrations[calKey()] || { offset: 120, method: 'Ikke kalibrert', date: null };
+function setCal(offset, method) {
+  settings.calibrations[calKey()] = { offset, method, date: Date.now() };
+  saveSettings();
+  node?.port.postMessage({ off: offset });
+}
+const isBuiltIn = c => c && !c.test && /ipad|iphone|innebygd|built-in|intern|microphone$/i.test(c.label) && !/usb|avio|dante|scarlett|focusrite/i.test(c.label);
+
+// ---------- Lyd ----------
+const WORKLET = dspLib.toString() + `
+const L = dspLib();
+class KonsertMeter extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.ch = 0; this.off = 120; this.demo = null; this.nch = 0;
+    this.m = new L.Meter(sampleRate);
+    this.liveN = Math.round(sampleRate * 0.06); this.li = 0;
+    this.buf = new Float32Array(128);
+    this.port.onmessage = e => {
+      const d = e.data;
+      if (d.ch !== undefined) this.ch = d.ch;
+      if (d.off !== undefined) this.off = d.off;
+      if (d.demo !== undefined) this.demo = d.demo ? new L.Demo(sampleRate) : null;
+    };
+  }
+  process(inputs) {
+    let x, n;
+    if (this.demo) { n = 128; x = this.buf; this.demo.generate(x, n, this.off); this.nch = 1; }
+    else {
+      const inp = inputs[0] || [];
+      if (!inp.length) return true;
+      this.nch = inp.length;
+      x = inp[Math.min(this.ch, inp.length - 1)]; n = x.length;
+    }
+    const m = this.m;
+    for (let i = 0; i < n; i++) {
+      if (m.push(x[i])) this.port.postMessage({ s: m.second() });
+      if (++this.li >= this.liveN) { this.li = 0; this.port.postMessage({ l: m.live(), nch: this.nch }); }
+    }
+    return true;
+  }
+}
+registerProcessor('konsert-meter', KonsertMeter);`;
+let workletURL = null;
+
+function stopAudio() {
+  running = false;
+  try { stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); } catch {}
+  try { ctx?.close(); } catch {}
+  ctx = stream = node = src = null;
+  calRun = null; trackMuted = false;
+  liveClear();
+}
+
+async function startAudio(byUser) {
+  wantRunning = true; calResult = null;
+  if (byUser) lostInput = null;
+  stopAudio();
+  const demo = settings.demo;
+  const mic = !demo && !TEST;
+  if (mic && !window.isSecureContext) { problem = { k: 'failed', msg: 'Mikrofonen virker bare når siden er åpnet med https.' }; renderAll(); return; }
+  if (mic && !navigator.mediaDevices?.getUserMedia) { problem = { k: 'failed', msg: 'Denne nettleseren gir ikke sider tilgang til mikrofonen.' }; renderAll(); return; }
+  const wantedId = settings.deviceId || lostInput?.deviceId || '';
+  const wantedName = settings.deviceLabel || lostInput?.label || 'valgt lydkort';
+  try {
+    ctx = new AudioContext({ latencyHint: 'playback' });
+    ctx.resume();
+    if (!ctx.audioWorklet) throw new Error('Nettleseren mangler AudioWorklet. Bruk en ny Safari med https.');
+    let streamP = null;
+    if (mic) {
+      const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: ctx.sampleRate } };
+      if (wantedId) a.deviceId = { exact: wantedId };
+      streamP = navigator.mediaDevices.getUserMedia({ audio: a });
+    }
+    workletURL = workletURL || URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+    await ctx.audioWorklet.addModule(workletURL);
+    node = new AudioWorkletNode(ctx, 'konsert-meter', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCountMode: 'max', channelInterpretation: 'discrete' });
+    node.port.onmessage = onMsg;
+    const mute = ctx.createGain(); mute.gain.value = 0;
+    node.connect(mute).connect(ctx.destination);
+    if (mic) {
+      stream = await streamP;
+      const tr = stream.getAudioTracks()[0];
+      const st = tr.getSettings ? tr.getSettings() : {};
+      current = { label: tr.label || 'Lydinngang', deviceId: st.deviceId || wantedId, groupId: st.groupId || '', rate: st.sampleRate || 0, ctxRate: ctx.sampleRate, nch: st.channelCount || 0, st, caps: tr.getCapabilities ? tr.getCapabilities() : {} };
+      tr.onended = () => inputGone();
+      // Safari demper mikrofonen under samtaler og når siden ikke vises: da logges ingenting
+      tr.onmute = () => { trackMuted = true; renderBanners(); };
+      tr.onunmute = () => { trackMuted = false; lastData = performance.now(); renderBanners(); };
+      src = ctx.createMediaStreamSource(stream);
+      src.connect(node);
+    } else if (TEST === 'tone') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 1000; g.gain.value = 0.1; o.connect(g); o.start(); g.connect(node); src = g;
+      current = { label: 'Intern testtone 1 kHz', deviceId: 'test', rate: ctx.sampleRate, ctxRate: ctx.sampleRate, nch: 1, st: {}, caps: {}, test: true };
+    } else {
+      current = null;
+    }
+    node.port.postMessage({ ch: settings.channel, off: cal().offset, demo });
+    // Uten et trykk kan Safari la resume() henge: vent maks 1,5 s og be om et trykk
+    await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1500))]);
+    if (ctx.state !== 'running') { stopAudio(); problem = { k: 'tap' }; renderAll(); return; }
+    running = true; problem = null; signalLost = false; lastData = performance.now(); lostInput = null;
+    keepAwake();
+    if (mic) refreshDevices();
+  } catch (e) {
+    stopAudio();
+    current = null;
+    const n = e && e.name;
+    if (n === 'NotAllowedError') problem = { k: 'perm' };
+    else if (wantedId && (n === 'NotFoundError' || n === 'OverconstrainedError')) problem = { k: 'missing', name: wantedName };
+    else if (n === 'NotFoundError') problem = { k: 'failed', msg: 'Fant ingen lydinngang.' };
+    else problem = { k: 'failed', msg: (e && e.message) || String(e) };
+  }
+  renderAll();
+}
+
+function stopByUser() {
+  wantRunning = false;
+  stopAudio();
+  problem = null;
+  try { wake?.release(); } catch {}
+  wake = null;
+  renderAll();
+}
+
+/** Inngangen forsvant (USB ut, eller Safari stoppet sporet): mål aldri videre med en annen mikrofon */
+function inputGone() {
+  if (!running || !current || current.test) return;
+  // Når siden er skjult, er det Safari som har stoppet opptaket: start igjen når siden vises
+  if (document.visibilityState === 'hidden') { stopAudio(); renderAll(); return; }
+  const c = current;
+  stopAudio();
+  current = null;
+  lostInput = c;
+  problem = { k: 'lost', name: c.label };
+  renderAll();
+}
+
+async function refreshDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  try { devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default'); } catch { devices = []; }
+  // Bare en inngang vi faktisk har sett i listen, kan meldes borte (ellers kunne et annet bytte stoppe målingen)
+  if (current && devices.some(d => d.deviceId === current.deviceId)) current.listed = true;
+  if ($('setup').open) renderSetup();
+  return devices;
+}
+
+navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
+  const list = await refreshDevices();
+  if (settings.demo || TEST || document.visibilityState === 'hidden') return;
+  if (running && current?.listed && !list.some(d => d.deviceId === current.deviceId)) { inputGone(); return; }
+  if (!running && wantRunning && (problem?.k === 'lost' || problem?.k === 'missing')) {
+    const id = settings.deviceId || lostInput?.deviceId;
+    if (!id || list.some(d => d.deviceId === id)) startAudio(false);
+  }
+});
+
+async function keepAwake() {
+  try { if (!wake || wake.released) wake = await navigator.wakeLock?.request('screen'); } catch {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (wantRunning && !['lost', 'missing', 'perm'].includes(problem?.k) && (!running || trackMuted || ctx?.state !== 'running' || performance.now() - lastData > 1500)) startAudio(false);
+    else if (running) keepAwake();
+  } else flushLog(true);
+});
+window.addEventListener('pagehide', () => flushLog(true));
+
+function onMsg(e) {
+  const d = e.data, now = performance.now();
+  lastData = now;
+  if (d.nch && current) current.nch = d.nch;
+  const off = cal().offset;
+  if (d.s) {
+    const s = d.s;
+    append({ t: Date.now(), a: db(s.a) + off, c: db(s.c) + off, z: db(s.z) + off, pk: db(s.pk) + off, mx: db(s.mx) + off });
+  }
+  if (d.l) {
+    const l = d.l;
+    liveUpdate({ af: db(l.af) + off, as: db(l.as) + off, cf: db(l.cf) + off, cs: db(l.cs) + off, zf: db(l.zf) + off, pk: db(l.pk) + off, raw: db(l.zf) }, now);
+  }
+}
+
+function append(r) {
+  if (!running || trackMuted) return;
+  hist.push(r);
+  if (!settings.demo && !TEST) { logged.push(r); logDirty = true; }
+  if (calRun) {
+    calRun.raws.push(r.z - cal().offset);
+    if (calRun.raws.length >= 4) finishCal();
+  }
+  tick++;
+  renderSecond();
+}
+
+// ---------- Kalibrering (som MeterEngine.swift) ----------
+function startCal(ref) {
+  if (settings.demo) { calResult = 'Slå av demolyden først.'; renderSetup(); return; }
+  if (!running) { calResult = 'Start målingen først.'; renderSetup(); return; }
+  calResult = null; calRun = { ref, raws: [] };
+  renderAll();
+}
+function finishCal() {
+  const run = calRun; calRun = null;
+  const used = run.raws.slice(1);
+  const lo = Math.min(...used), hi = Math.max(...used);
+  if (hi - lo > 0.5) { calResult = `Ustabilt signal (variasjon ${fdb(hi - lo)} dB). Sjekk at kalibratoren sitter godt og prøv igjen.`; renderAll(); return; }
+  const raw = avgLevel(used);
+  if (!(raw > -150)) { calResult = 'Ingen lyd på inngangen – sjekk kanal og gain.'; renderAll(); return; }
+  const off = run.ref - raw, delta = off - cal().offset;
+  setCal(off, `Kalibrator ${fdb(run.ref)} dB`);
+  calResult = `Kalibrert! Justert ${fsigned(delta)} dB. Offset er nå ${fdb(off)} dB.`;
+  renderAll();
+}
+
+// ---------- Logg: hvert sekund lagres i nettleseren, så målingen kan fortsette etter at siden er lukket ----------
+const CHUNK = 60;
+let logDirty = false, flushedChunks = 0;
+const packRec = r => [r.t, +r.a.toFixed(2), +r.c.toFixed(2), +r.z.toFixed(2), +r.pk.toFixed(2), +r.mx.toFixed(2)];
+const unpack = a => ({ t: a[0], a: a[1] ?? -Infinity, c: a[2] ?? -Infinity, z: a[3] ?? -Infinity, pk: a[4] ?? -Infinity, mx: a[5] ?? -Infinity });
+let storageFull = false;
+function flushLog() {
+  if (!logDirty) return;
+  logDirty = false;
+  const nChunks = Math.ceil(logged.length / CHUNK);
+  const from = Math.max(0, Math.min(flushedChunks, nChunks) - 1);
+  let ok = true;
+  for (let i = from; i < nChunks; i++) ok = save('logg-' + i, logged.slice(i * CHUNK, (i + 1) * CHUNK).map(packRec)) && ok;
+  ok = save('logg-meta', { n: logged.length, chunks: nChunks }) && ok;
+  flushedChunks = nChunks;
+  if (!ok && !storageFull) { storageFull = true; renderBanners(); }
+}
+setInterval(() => flushLog(false), 5000);
+function readLog() {
+  const meta = load('logg-meta');
+  if (!meta || !meta.chunks) return [];
+  let out = [];
+  for (let i = 0; i < meta.chunks; i++) out = out.concat((load('logg-' + i) || []).map(unpack));
+  return out.sort((a, b) => a.t - b.t);
+}
+function clearLog() {
+  const meta = load('logg-meta');
+  for (let i = 0; i < (meta?.chunks || 0) + 2; i++) save('logg-' + i, null);
+  save('logg-meta', null);
+  flushedChunks = 0;
+}
+/** Målingen som pågår blir «forrige måling» (kan lastes ned i oppsettet), og en ny begynner */
+function archiveLog(recs) {
+  if (recs.length) save('forrige', recs.map(packRec));
+  clearLog();
+}
+
+// CSV i samme format som 2Easy på Mac (kan åpnes med «Åpne logg…»)
+function isoLocal(ms) {
+  const d = new Date(ms), off = -d.getTimezoneOffset(), a = Math.abs(off);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${off >= 0 ? '+' : '-'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`;
+}
+const csvNum = v => Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '';
+function csv(recs) {
+  const rows = recs.map(r => { const d = new Date(r.t); return [isoLocal(r.t), `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, csvNum(r.a), csvNum(r.c), csvNum(r.z), csvNum(r.pk), csvNum(r.mx)].join(';'); });
+  return ['Tid (ISO 8601);Klokkeslett;LAeq 1s;LCeq 1s;LZeq 1s;LCpeak;LAFmax', ...rows].join('\n') + '\n';
+}
+function download(recs) {
+  if (!recs.length) return;
+  const d = new Date(recs[0].t);
+  const name = `2Easy måling ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+  const url = URL.createObjectURL(new Blob([csv(recs)], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function newMeasurement() {
+  archiveLog(logged);
+  hist = new History(); logged = []; resumedFrom = null; liveClear(); scaleMem.key = null;
+  renderAll();
+}
+
+// Hent målingen fra forrige gang hvis den sluttet for under en time siden
+(function restore() {
+  const recs = readLog();
+  if (!recs.length) return;
+  if (Date.now() - recs[recs.length - 1].t < 3600e3) {
+    hist = new History(settings.demo ? [] : recs); logged = recs; resumedFrom = recs[0].t; flushedChunks = Math.ceil(recs.length / CHUNK);
+  } else archiveLog(recs);
+})();
+
+// ---------- Visning ----------
+function metrics() {
+  const lim = settings.limits, w = lim.windowMinutes * 60;
+  return {
+    main: hist.leq('A', w), m1: hist.leq('A', 60), m30: hist.n >= 10 ? hist.leq('A', 30) : null,
+    pk: hist.maxLast('pk', w), allowed: hist.allowed(lim.laeq, w, 60)
+  };
+}
+
+function marginState(d, n = 6) {
+  const s = { green: 0, yellowLit: false, yellowBlinks: false, onLimit: false, red: 0 };
+  if (d === null || !Number.isFinite(d)) return s;
+  const under = Math.min(Math.max(Math.floor(d + 0.5), 0), n);
+  s.green = Math.max(under - 1, 0);
+  s.yellowBlinks = d < 1.5;
+  s.yellowLit = under >= 1 || s.yellowBlinks;
+  s.onLimit = Math.abs(d) < 0.5;
+  s.red = Math.min(Math.max(Math.floor(-d + 0.5), 0), n);
+  return s;
+}
+
+// Bygg fliser som ikke endrer form
+function buildTiles() {
+  const live = (w) => `
+    <div class="row"><span class="ttl" style="color:${w === 'A' ? '#fff' : 'var(--cw)'}">dB(${w})</span><span class="sub">nå</span><span class="grow"></span><button class="chip fs">Fast</button></div>
+    <div class="big" style="margin:2px 0"><span class="num v">––,–</span><span class="u">dB</span></div>
+    <div class="livebar">${[50, 60, 70, 80, 90, 100, 110, 120, 130].map(t => `<div class="tk" style="left:${(t - 40)}%"></div>`).join('')}<div class="fill"></div><div class="lim"></div></div>`;
+  $('liveA').innerHTML = live('A'); $('liveC').innerHTML = live('C');
+  const metric = id => `<div class="lbl"></div><div class="big" style="margin:2px 0"><span class="num v">––,–</span><span class="u" style="font-size:16px">dB</span></div><div class="note"></div>`;
+  $('m1').innerHTML = metric(); $('pk').innerHTML = metric();
+  let b = '';
+  for (let i = 6; i >= 2; i--) b += `<div class="box" data-g="${i}" style="--c:var(--ok)"></div>`;
+  b += '<div class="box" id="ybox" style="--c:var(--warn)"></div><div class="zero"><div id="zline"></div></div>';
+  for (let i = 1; i <= 6; i++) b += `<div class="box" data-r="${i}" style="--c:var(--over)"></div>`;
+  $('boxes').innerHTML = b;
+  for (const el of document.querySelectorAll('.fs')) el.onclick = () => { settings.liveSlow = !settings.liveSlow; saveSettings(); renderLive(true); };
+  $('ranges').innerHTML = Object.keys(RANGES).map(k => `<button class="chip" data-r="${k}">${k}</button>`).join('');
+  for (const el of $('ranges').children) el.onclick = () => { settings.chartRange = el.dataset.r; saveSettings(); renderRanges(); drawChart(); };
+}
+
+function setTileStatus(el, st, strong) {
+  el.style.borderColor = st === 'neutral' || (!strong && st === 'ok') ? 'var(--line)' : rgba(HEX[st], strong ? 0.55 : 0.6);
+  el.style.background = st === 'neutral' || (!strong && st === 'ok') ? 'var(--panel)' : `linear-gradient(${rgba(HEX[st], 0.10)},${rgba(HEX[st], 0.10)}),var(--panel)`;
+}
+
+let mstate = marginState(null);
+function renderSecond() {
+  const lim = settings.limits, m = metrics();
+  // LAeq glidende
+  const st = status(m.main, lim.laeq, lim.warningMargin);
+  $('heroTtl').textContent = `LAeq ${lim.windowMinutes} min`;
+  $('heroNum').textContent = fdb(m.main); $('heroNum').style.color = numColor(m.main, HEX[st]);
+  const badge = $('heroBadge'); badge.textContent = LABEL[st]; badge.style.color = HEX[st]; badge.style.background = rgba(HEX[st], 0.22);
+  setTileStatus($('hero'), st, true);
+  const lo = lim.laeq - 30, hi = lim.laeq + 10, frac = v => Math.min(Math.max((v - lo) / (hi - lo), 0), 1);
+  const bar = $('limitBar');
+  bar.children[0].style.display = m.main !== null && Number.isFinite(m.main) ? '' : 'none';
+  bar.children[0].style.width = (frac(m.main ?? lo) * 100) + '%';
+  bar.children[0].style.backgroundSize = (100 / Math.max(frac(m.main ?? lo), 0.01)) + '% 100%';
+  bar.children[1].style.left = `calc(${frac(lim.laeq - lim.warningMargin) * 100}% - 1px)`;
+  bar.children[2].style.left = `calc(${frac(lim.laeq) * 100}% - 1.5px)`;
+  $('heroLimit').textContent = `Grense ${fdb(lim.laeq)} dB`;
+  $('heroMargin').textContent = m.main !== null && Number.isFinite(m.main) ? `Margin ${fsigned(lim.laeq - m.main)} dB` : '';
+  const al = $('allowed');
+  if (m.allowed === null) { al.textContent = '–'; al.style.color = '#fff'; }
+  else if (Number.isFinite(m.allowed)) { al.textContent = `${fdb(Math.min(m.allowed, 140))} dB`; al.style.color = m.allowed < lim.laeq ? HEX.warning : '#fff'; }
+  else { al.textContent = 'grensen er brukt opp – senk nivået'; al.style.color = HEX.over; }
+  // Margin
+  const d = m.m30 !== null && Number.isFinite(m.m30) ? lim.laeq - m.m30 : null;
+  mstate = marginState(d);
+  $('marginNote').textContent = d === null ? 'venter' : 'snitt 30 s';
+  // LAeq 1 min og LCpeak
+  const s1 = status(m.m1, lim.laeq, lim.warningMargin);
+  const m1 = $('m1'); m1.querySelector('.lbl').textContent = 'LAeq 1 min'; m1.querySelector('.v').textContent = fdb(m.m1); m1.querySelector('.v').style.color = numColor(m.m1, HEX[s1]);
+  m1.querySelector('.note').textContent = 'Snitt siste minutt'; setTileStatus(m1, s1, false);
+  const pkLim = lim.lcpeakEnabled ? lim.lcpeak : null, sp = status(m.pk, pkLim, lim.warningMargin);
+  const pk = $('pk'); pk.querySelector('.lbl').textContent = `LCpeak maks ${lim.windowMinutes} min`; pk.querySelector('.v').textContent = fdb(m.pk); pk.querySelector('.v').style.color = numColor(m.pk, HEX[sp]);
+  setTileStatus(pk, sp, false);
+  $('elapsed').textContent = fclock(hist.n);
+  $('lgA').textContent = `LAeq ${lim.windowMinutes} min glidende`; $('lgC').textContent = `LCeq ${lim.windowMinutes} min`;
+  $('newBtn').disabled = !hist.n;
+  if (calRun || calResult) renderBanners();
+  if ($('setup').open) renderSetupLive();
+  drawChart();
+}
+
+function renderLive(force) {
+  const lim = settings.limits, l = live.levels, sh = live.shown;
+  for (const w of ['A', 'C']) {
+    const el = $(w === 'A' ? 'liveA' : 'liveC'), isA = w === 'A', slow = settings.liveSlow;
+    const pick = x => isA ? (slow ? x.as : x.af) : (slow ? x.cs : x.cf);
+    const v = pick(l), shown = pick(sh);
+    const limit = isA ? lim.laeq : (lim.lceqEnabled ? lim.lceq : null);
+    const st = status(shown, limit, lim.warningMargin);
+    const num = el.querySelector('.v'); num.textContent = fdb(shown); num.style.color = numColor(shown, limit === null ? '#fff' : HEX[st]);
+    el.querySelector('.fs').textContent = slow ? 'Slow' : 'Fast';
+    const fill = el.querySelector('.fill');
+    fill.style.display = Number.isFinite(v) && v > -200 ? '' : 'none';
+    fill.style.width = Math.min(Math.max((v - 40) / 100, 0), 1) * 100 + '%';
+    fill.style.background = limit === null ? 'var(--cw)' : HEX[status(v, limit, lim.warningMargin)];
+    const lm = el.querySelector('.lim'); lm.style.display = limit === null ? 'none' : ''; if (limit !== null) lm.style.left = `calc(${(limit - 40)}% - 1px)`;
+  }
+  const pkLim = lim.lcpeakEnabled ? lim.lcpeak : null;
+  $('pk').querySelector('.note').textContent = `Nå: ${fdb(live.shownPeak)} dB` + (pkLim !== null ? ` · grense ${fdb(pkLim)} dB` : '');
+}
+
+function renderMargin(now) {
+  const s = mstate, blinks = s.yellowBlinks || s.red > 0;
+  const p = blinks ? 0.2 + 0.8 * (0.5 + 0.5 * Math.cos(2 * Math.PI * ((now / 1000) % 1.6) / 1.6)) : 1;
+  const paint = (el, lit, hex, strength) => { el.style.background = lit ? rgba(hex, strength) : rgba(hex, 0.10); el.style.borderColor = rgba(hex, lit ? 0 : 0.35); };
+  for (const el of $('boxes').querySelectorAll('[data-g]')) paint(el, s.green >= +el.dataset.g - 1, HEX.ok, 1);
+  paint($('ybox'), s.yellowLit, HEX.warning, s.yellowBlinks ? p : 1);
+  $('zline').style.background = s.onLimit ? rgba(HEX.warning, p) : 'rgba(255,255,255,.6)';
+  for (const el of $('boxes').querySelectorAll('[data-r]')) paint(el, s.red >= +el.dataset.r, HEX.over, p);
+}
+
+function renderRanges() { for (const el of $('ranges').children) el.classList.toggle('on', el.dataset.r === settings.chartRange); }
+
+function renderTop() {
+  const go = $('goBtn');
+  if (running) { go.innerHTML = '<span class="i">■</span> Stopp'; go.classList.remove('go'); }
+  else { go.innerHTML = '<span class="i">▶︎</span> Start'; go.classList.add('go'); }
+  const chip = $('inChip');
+  let txt, color = '#fff', icon = '⎓';
+  if (settings.demo) { txt = 'Demolyd'; color = 'var(--blue)'; icon = '〰︎'; }
+  else if (current) {
+    const nch = current.nch || 1, rate = current.rate || current.ctxRate;
+    txt = current.label + (nch > 1 ? ` · inn ${Math.min(settings.channel, nch - 1) + 1}` : '') + ` · ${fgain(rate / 1000)} kHz`;
+    if (isBuiltIn(current)) { color = 'var(--warn)'; icon = '🎙︎'; }
+  } else if (problem?.k === 'missing' || problem?.k === 'lost') { txt = `${problem.name} mangler`; color = 'var(--over)'; }
+  else if (problem?.k === 'perm') { txt = 'Ingen tilgang'; color = 'var(--over)'; }
+  else txt = settings.deviceLabel || 'Ingen inngang';
+  chip.innerHTML = `<span class="i">${icon}</span><span>${esc(txt)}</span>`; chip.style.color = color;
+  const cc = $('calChip'), c = cal();
+  cc.style.display = settings.demo ? 'none' : '';
+  if (calRun) { cc.innerHTML = '<span>Kalibrerer …</span>'; cc.style.color = '#fff'; }
+  else if (c.date) { cc.innerHTML = `<span class="i">✓</span><span>Kalibrert ${relDay(c.date)}</span>`; cc.style.color = 'var(--ok)'; }
+  else { cc.innerHTML = '<span class="i">⚠︎</span><span>Ikke kalibrert</span>'; cc.style.color = 'var(--warn)'; }
+}
+
+function banner(color, icon, text, actions = []) {
+  return `<div class="banner" style="border-color:${rgba(color, 0.45)};background:${rgba(color, 0.13)}"><span class="i" style="color:${color}">${icon}</span><span class="t">${text}</span>${actions.map(([l, id]) => `<button class="pill small" data-act="${id}">${l}</button>`).join('')}</div>`;
+}
+function renderBanners() {
+  const out = [];
+  const p = problem;
+  if (p?.k === 'perm') out.push(banner(HEX.over, '⊘', 'Safari får ikke bruke mikrofonen. Trykk <b>aA</b> i adressefeltet → Nettstedinnstillinger → Mikrofon → Tillat. Trykk så Start.', [['Start', 'start']]));
+  else if (p?.k === 'missing') out.push(banner(HEX.over, '⎓', `Finner ikke «${esc(p.name)}». Koble til kortet, så starter målingen av seg selv.`, [['Velg inngang', 'setup']]));
+  else if (p?.k === 'lost') out.push(banner(HEX.over, '⎓', `«${esc(p.name)}» ble koblet fra. Målingen står på pause og fortsetter når kortet er tilbake.`, [['Velg inngang', 'setup']]));
+  else if (p?.k === 'failed') out.push(banner(HEX.over, '⚠︎', `Får ikke startet målingen. ${esc(p.msg)}`, [['Prøv igjen', 'start']]));
+  else if (p?.k === 'tap') out.push(banner(HEX.warning, '▶︎', 'Safari stoppet lyden. Trykk Start for å måle videre.', [['Start', 'start']]));
+  else if (running && trackMuted) out.push(banner(HEX.over, '⏸︎', 'Safari har satt mikrofonen på pause (samtale, Siri eller en annen app). Ingenting logges før lyden er tilbake.', [['Start på nytt', 'start']]));
+  else if (running && signalLost) out.push(banner(HEX.over, '⊘', 'Lyden har stoppet. Trykk for å starte igjen, eller sjekk kabel og lydkort.', [['Start på nytt', 'start']]));
+  if (!running && !wantRunning && !p) out.push(banner('#5ca8ff', '▶︎', resumedFrom ? 'Trykk Start for å måle videre.' : 'Trykk Start for å begynne å måle. Safari spør om lov til å bruke mikrofonen.', [['Start', 'start']]));
+  if (settings.demo) out.push(banner('#5ca8ff', '〰︎', 'Demolyd – dette er ikke en ekte måling.', [['Slå av', 'demoOff']]));
+  else if (running && isBuiltIn(current)) out.push(banner(HEX.warning, '🎙︎', 'Måler med iPad-mikrofonen. Den tåler ikke konsertnivå, og Safari kan endre lyden: koble til et lydkort.', [['Oppsett', 'setup']]));
+  if (running && !settings.demo && !cal().date && !calRun) out.push(banner(HEX.warning, '⚠︎', 'Ikke kalibrert for denne inngangen. Tallene stemmer ikke før du kalibrerer.', [['Kalibrer', 'setup']]));
+  if (calRun) out.push(banner('#5ca8ff', '◉', `Kalibrerer mot ${fdb(calRun.ref)} dB … ${calRun.raws.length} av 4 sekunder`));
+  if (resumedFrom) out.push(banner('#ffffff', '↺', `Fortsetter målingen som startet ${hhmm(resumedFrom)} (siden var lukket).`, [['Ny måling', 'new'], ['✕', 'hideResume']]));
+  if (storageFull) out.push(banner(HEX.warning, '⚠︎', 'Nettleseren har ikke plass til mer logg. Last ned CSV i oppsettet og start ny måling.', [['Oppsett', 'setup']]));
+  $('banners').innerHTML = out.join('');
+}
+
+function renderAll() {
+  renderTop(); renderBanners(); renderRanges(); renderSecond(); renderLive(true);
+  $('emptyText').textContent = running ? 'Venter på første måleverdi …' : (wantRunning ? 'Venter på lydkortet …' : 'Trykk Start for å begynne målingen');
+  if ($('setup').open) renderSetup();
+}
+
+// ---------- Graf (som HistoryChart i Mac-appen) ----------
+const scaleMem = { key: null, lo: 0, hi: 0 };
+function drawChart() {
+  const cv = $('chart'), box = cv.parentElement, W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
+  $('empty').style.display = hist.n ? 'none' : 'flex';
+  $('emptyText').textContent = running ? 'Venter på første måleverdi …' : (wantRunning ? 'Venter på lydkortet …' : 'Trykk Start for å begynne målingen');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  if (!hist.n || W < 50 || H < 50) return;
+  const lim = settings.limits, ref = lim.laeq, refMargin = lim.warningMargin, win = lim.windowMinutes * 60;
+  const recs = hist.r, end = recs[recs.length - 1].t, rs = RANGES[settings.chartRange];
+  const start = rs ? end - rs * 1000 : recs[0].t;
+  const fromIdx = hist.after(start - 1000), span = (end - start) / 1000, step = Math.max(2, Math.floor(span / 500));
+  const mins = hist.minutes(fromIdx);
+  const sA = hist.sliding('A', win, step, fromIdx, hist.n), sC = hist.sliding('C', win, step, fromIdx, hist.n);
+  const finite = a => a.filter(Number.isFinite);
+  const mA = finite(mins.map(m => m.a)), cL = finite(sC.map(p => p.l));
+  const visMax = Math.max(mA.length ? Math.max(...mA) : 0, cL.length ? Math.max(...cL) : 0);
+  const visMin = mA.length ? Math.min(...mA) : null;
+  let lo = Math.floor((ref - 40) / 10) * 10, hi = Math.ceil((ref + 10) / 10) * 10;
+  if (visMax + 3 > hi) hi = Math.ceil((visMax + 3) / 10) * 10;
+  if (visMin !== null && visMin - 5 < lo) lo = Math.min(lo, Math.max(30, Math.floor((visMin - 5) / 10) * 10));
+  const key = `${settings.chartRange}|${recs[0].t}|${ref}`;
+  if (key !== scaleMem.key) { scaleMem.key = key; scaleMem.lo = lo; scaleMem.hi = hi; }
+  else { scaleMem.lo = Math.min(scaleMem.lo, lo); scaleMem.hi = Math.max(scaleMem.hi, hi); }
+  lo = scaleMem.lo; hi = scaleMem.hi;
+  const xEnd = Math.max(end, start + 60000) + Math.max(20000, span * 30);
+  const L0 = 34, R0 = 6, T0 = 18, B0 = 22, pw = W - L0 - R0, ph = H - T0 - B0;
+  const X = t => L0 + (t - start) / (xEnd - start) * pw;
+  const clampY = v => Math.min(Math.max(v, lo), hi);
+  const Y = v => T0 + (1 - (clampY(v) - lo) / (hi - lo)) * ph;
+  g.font = '11px system-ui,-apple-system,sans-serif'; g.textBaseline = 'middle';
+  // Rutenett
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'right';
+  for (let v = lo; v <= hi + 0.01; v += 10) { const y = Math.round(Y(v)) + 0.5; g.beginPath(); g.moveTo(L0, y); g.lineTo(W - R0, y); g.stroke(); g.fillText(String(v), L0 - 6, y); }
+  const spanMin = (xEnd - start) / 60000;
+  const stepMin = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360].find(s => spanMin / s <= 10) || 720;
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let t = Math.ceil(start / (stepMin * 60000)) * stepMin * 60000; t <= xEnd; t += stepMin * 60000) {
+    const x = Math.round(X(t)) + 0.5; g.beginPath(); g.moveTo(x, T0); g.lineTo(x, T0 + ph); g.stroke(); g.fillText(hhmm(t), x, T0 + ph + 6);
+  }
+  g.save(); g.beginPath(); g.rect(L0, T0 - 2, pw, ph + 2); g.clip();
+  // LAeq 1 min som stolper
+  for (const m of mins) {
+    if (!Number.isFinite(m.a)) continue;
+    const x0 = X(m.t), x1 = X(m.t + 60000), w = Math.max(1, (x1 - x0) * 0.8);
+    const y = Y(m.a);
+    g.fillStyle = rgba(HEX[status(m.a, ref, refMargin)], 0.45);
+    g.fillRect(x0 + (x1 - x0 - w) / 2, y, w, T0 + ph - y);
+  }
+  const line = (pts, color, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.beginPath(); let first = true;
+    for (const p of pts) { if (!Number.isFinite(p.l)) { first = true; continue; } const x = X(p.t), y = Y(p.l); if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }
+    g.stroke();
+  };
+  line(sC, '#ff9933', 1.5);
+  line(sA, '#ffffff', 2.5);
+  g.setLineDash([4, 4]); g.strokeStyle = rgba(HEX.warning, 0.7); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(L0, Y(ref - refMargin)); g.lineTo(W - R0, Y(ref - refMargin)); g.stroke();
+  g.setLineDash([8, 4]); g.strokeStyle = HEX.over; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(L0, Y(ref)); g.lineTo(W - R0, Y(ref)); g.stroke();
+  g.setLineDash([]);
+  g.restore();
+  g.fillStyle = HEX.over; g.font = '600 10px system-ui,-apple-system,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom';
+  g.fillText(`Grense LAeq ${lim.windowMinutes} min: ${fdb(lim.laeq)} dB`, L0 + 2, Y(ref) - 3);
+}
+
+// ---------- Oppsett ----------
+let offsetText = '', otherText = '';
+function tog(on, act) { return `<button class="tog${on ? ' on' : ''}" data-act="${act}" role="switch" aria-checked="${on}"></button>`; }
+function stepper(val, act, unit = 'dB') { return `<div class="step"><button data-act="${act}-">−</button><b>${val} ${unit}</b><button data-act="${act}+">+</button></div>`; }
+function capsWord(k) {
+  const s = current?.st?.[k], c = current?.caps?.[k];
+  if (s === false) return 'av';
+  if (s === true) return 'på';
+  return Array.isArray(c) && c.length ? (c.includes(false) ? 'kan slås av' : 'kan ikke slås av') : 'ikke oppgitt';
+}
+function renderSetup() {
+  const lim = settings.limits, c = cal();
+  const nch = current?.nch || 0;
+  const devOpts = ['<option value="">Automatisk (det iPadOS velger, USB-kort først)</option>']
+    .concat(devices.map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === settings.deviceId ? ' selected' : ''}>${esc(d.label || 'Inngang ' + (i + 1))}</option>`));
+  if (settings.deviceId && !devices.some(d => d.deviceId === settings.deviceId)) devOpts.push(`<option value="${esc(settings.deviceId)}" selected>${esc(settings.deviceLabel || 'Valgt kort')} (ikke tilkoblet)</option>`);
+  const rate = current?.rate || 0, ctxRate = current?.ctxRate || 0;
+  const rateWarn = rate && rate < 44100 ? `<div class="foot2" style="color:var(--warn)">Safari tar opp med ${rate} Hz: ingenting over ${fgain(rate / 2000)} kHz kommer med.</div>` : '';
+  const status = settings.demo ? 'Demolyd' : current ? `${esc(current.label)} · ${nch || '?'} kanal${nch === 1 ? '' : 'er'} · ${fgain((rate || ctxRate) / 1000)} kHz` : (running ? '–' : 'Måler ikke');
+  const safari = current && !current.test ? `Spor ${rate || '?'} Hz, lydmotor ${ctxRate} Hz · ekkodemping ${capsWord('echoCancellation')} · automatisk nivå ${capsWord('autoGainControl')} · støydemping ${capsWord('noiseSuppression')}` : '–';
+  $('setupBody').innerHTML = `
+  <div class="sec"><h4>Inngang</h4><div class="group">
+    <div class="item"><label for="dev">Lydkort</label><select id="dev">${devOpts.join('')}</select></div>
+    ${nch > 1 ? `<div class="item"><label for="ch">Kanal</label><select id="ch">${Array.from({ length: nch }, (_, i) => `<option value="${i}"${i === settings.channel ? ' selected' : ''}>Inn ${i + 1}</option>`).join('')}</select></div>` : ''}
+    <div class="item"><span class="k">Måler fra</span><span class="v">${status}</span></div>
+    <div class="item"><span class="k">Safari gir</span><span class="v" style="font-size:14px">${safari}</span></div>
+    <div class="item"><span class="k">Demolyd (prøv siden uten lydkort)</span>${tog(settings.demo, 'demo')}</div>
+  </div>${rateWarn}<div class="foot2">Koble lydkortet i USB-C-porten, gjerne via en hub med strøm. Dante AVIO USB-C gir to kanaler fra Dante-nettet: velg kanalen målemikrofonen er rutet til. Siden ber Safari om lyd uten ekkodemping, støydemping og automatisk nivå, men Safari bestemmer selv. Forsvinner inngangen, stopper målingen til den er tilbake.</div></div>
+
+  <div class="sec"><h4>Kalibrering</h4><div class="group">
+    <div class="item"><span class="k">Nå</span><span class="v"><span style="color:${c.date ? '#fff' : 'var(--warn)'}">${c.date ? esc(c.method) : 'Ikke kalibrert'}</span><br><small>Offset ${fdb(c.offset)} dB${c.date ? ' · ' + fdate(c.date) : ''}</small></span></div>
+    <div class="item"><span class="k">Inngangsnivå (som i Smaart)</span><span class="v num" id="rawLvl" style="font-weight:600">–</span></div>
+    <div class="item" style="gap:10px"><button class="btn2" data-act="cal94" ${calRun || settings.demo || !running ? 'disabled' : ''}>Kalibrator 94 dB</button><button class="btn2" data-act="cal114" ${calRun || settings.demo || !running ? 'disabled' : ''}>Kalibrator 114 dB</button></div>
+    ${calRun ? `<div class="item"><span class="k">Måler kalibratoren … hold den stødig<div class="prog" style="margin-top:8px"><div style="width:${calRun.raws.length / 4 * 100}%"></div></div></span></div>` : ''}
+    ${calResult ? `<div class="item"><span class="k" style="color:${calResult.startsWith('Kalibrert') || calResult.startsWith('Offset') || calResult.startsWith('Justert') ? 'var(--ok)' : 'var(--warn)'}">${esc(calResult)}</span></div>` : ''}
+    <div class="item"><span class="k">Offset fra Smaart / 2Easy på Mac</span><input type="text" inputmode="decimal" id="offIn" placeholder="f.eks. 128,4" value="${esc(offsetText)}"><span class="v">dB</span><button class="btn2" data-act="offset" ${settings.demo ? 'disabled' : ''}>Bruk</button></div>
+    <div class="item"><span class="k">Juster mot en annen måler: skriv inn LAeq 1 min den viser nå</span><input type="text" inputmode="decimal" id="otherIn" placeholder="f.eks. 96,2" value="${esc(otherText)}"><span class="v">dB</span><button class="btn2" data-act="other" ${settings.demo || !running ? 'disabled' : ''}>Juster</button></div>
+    ${c.date ? '<div class="item"><button class="btn2 red" data-act="uncal">Fjern kalibreringen for denne inngangen</button></div>' : ''}
+  </div><div class="foot2">Kalibreringen huskes for hvert lydkort og hver kanal. Samme dBFS-skala som Smaart (full sinus = −3 dBFS), så offseten fra Smaart eller 2Easy på Macen kan legges inn direkte hvis signalet kommer samme vei med samme gain. iPad-mikrofonen kan ikke kalibreres med kalibrator: legg iPaden ved målemikrofonen og juster mot LAeq 1 min i 2Easy eller Smaart.</div></div>
+
+  <div class="sec"><h4>Grenser</h4><div class="group">
+    <div class="item"><span class="k">Glidende vindu</span><div class="seg">${[15, 30, 60].map(m => `<button data-act="win${m}" class="${lim.windowMinutes === m ? 'on' : ''}">${m} min</button>`).join('')}</div></div>
+    <div class="item"><span class="k">LAeq ${lim.windowMinutes} min</span>${stepper(fdb(lim.laeq), 'laeq')}</div>
+    <div class="item"><span class="k">Grense for LCpeak</span>${tog(lim.lcpeakEnabled, 'pkOn')}</div>
+    ${lim.lcpeakEnabled ? `<div class="item"><span class="k">LCpeak</span>${stepper(fdb(lim.lcpeak), 'pk')}</div>` : ''}
+    <div class="item"><span class="k">Grense for LCeq</span>${tog(lim.lceqEnabled, 'ceqOn')}</div>
+    ${lim.lceqEnabled ? `<div class="item"><span class="k">LCeq ${lim.windowMinutes} min</span>${stepper(fdb(lim.lceq), 'ceq')}</div>` : ''}
+    <div class="item"><span class="k">Gult varsel under grensen</span>${stepper(fgain(lim.warningMargin), 'wm')}</div>
+    <div class="item"><button class="btn2" data-act="limDefault">Tilbake til standard</button></div>
+  </div><div class="foot2">Standard: LAeq 15 min 99 dB og LCpeak 135 dB.</div></div>
+
+  <div class="sec"><h4>Logg</h4><div class="group">
+    <div class="item"><span class="k">Denne målingen</span><span class="v">${hist.n ? `${fclock(hist.n)} siden ${hhmm(hist.r[0].t)}` : 'Tom'}</span></div>
+    <div class="item"><button class="btn2" data-act="csv" ${logged.length ? '' : 'disabled'}>Last ned målingen som CSV</button>${load('forrige') ? '<button class="btn2" data-act="csvPrev">Last ned forrige måling</button>' : ''}</div>
+  </div><div class="foot2">Hvert sekund lagres i nettleseren. Lukkes siden, fortsetter målingen når du åpner den igjen innen en time. CSV-fila kan åpnes i 2Easy på Macen med «Åpne logg…» (⌘O) hvis du trenger rapport.</div></div>
+
+  <div class="sec"><h4>Om</h4><div class="group">
+    <div class="item"><span class="k">Versjon</span><span class="v">${VERSION}</span></div>
+    ${document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<div class="item"><button class="btn2" data-act="full">Fullskjerm</button></div>' : ''}
+  </div><div class="foot2">Samme målekjerne som 2Easy på Mac: A- og C-veiing, Fast/Slow og Leq per sekund. Skjermen holdes på mens siden måler. Tips: Del → Legg til på Hjem-skjerm, så åpnes siden i fullskjerm som en app.</div></div>`;
+  renderSetupLive();
+  $('dev').onchange = e => {
+    const id = e.target.value, d = devices.find(x => x.deviceId === id);
+    settings.deviceId = id; settings.deviceLabel = d ? d.label : ''; saveSettings();
+    if (wantRunning || problem) startAudio(true); else renderAll();
+  };
+  if ($('ch')) $('ch').onchange = e => { settings.channel = +e.target.value; saveSettings(); node?.port.postMessage({ ch: settings.channel }); renderAll(); };
+  $('offIn').oninput = e => { offsetText = e.target.value; };
+  $('otherIn').oninput = e => { otherText = e.target.value; };
+}
+function renderSetupLive() {
+  const el = $('rawLvl'); if (!el) return;
+  const v = live.levels.raw;
+  el.textContent = Number.isFinite(v) && v > -150 ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')} dBFS` : '–';
+  el.style.color = v > -1 ? 'var(--over)' : '';
+}
+const parseNum = (s, lo, hi) => { const v = parseFloat(String(s).replace(',', '.').trim()); return Number.isFinite(v) && v > lo && v < hi ? v : null; };
+
+function act(a) {
+  const lim = settings.limits;
+  const bump = (k, d, lo, hi) => { lim[k] = Math.min(hi, Math.max(lo, Math.round((lim[k] + d) * 2) / 2)); };
+  switch (a) {
+    case 'start': startAudio(true); return;
+    case 'setup': openSetup(); return;
+    case 'new': askNew(); return;
+    case 'hideResume': resumedFrom = null; break;
+    case 'demoOff': settings.demo = false; demoSwitched(); if (wantRunning) { startAudio(true); return; } break;
+    case 'demo': settings.demo = !settings.demo; demoSwitched(); if (wantRunning || problem) { startAudio(true); return; } break;
+    case 'cal94': startCal(94); return;
+    case 'cal114': startCal(114); return;
+    case 'offset': { const v = parseNum(offsetText, 40, 200); if (v === null) { calResult = 'Skriv inn et tall, f.eks. 128,4.'; break; } setCal(v, 'Offset fra Smaart'); calResult = `Offset satt til ${fdb(v)} dB.`; offsetText = ''; break; }
+    case 'other': {
+      const v = parseNum(otherText, 20, 160), m1 = hist.leq('A', 60);
+      if (v === null || m1 === null || !Number.isFinite(m1)) { calResult = 'Skriv inn LAeq 1 min fra den andre måleren, og vent til siden har målt et minutt.'; break; }
+      const off = cal().offset + (v - m1); setCal(off, 'Justert mot annen måler');
+      calResult = `Justert ${fsigned(v - m1)} dB. Offset er nå ${fdb(off)} dB. Nye sekunder måles med den nye offseten.`; otherText = ''; break;
+    }
+    case 'uncal': delete settings.calibrations[calKey()]; saveSettings(); node?.port.postMessage({ off: cal().offset }); calResult = null; break;
+    case 'win15': case 'win30': case 'win60': lim.windowMinutes = +a.slice(3); scaleMem.key = null; break;
+    case 'laeq-': bump('laeq', -1, 80, 110); break; case 'laeq+': bump('laeq', 1, 80, 110); break;
+    case 'pk-': bump('lcpeak', -1, 115, 145); break; case 'pk+': bump('lcpeak', 1, 115, 145); break;
+    case 'ceq-': bump('lceq', -1, 95, 135); break; case 'ceq+': bump('lceq', 1, 95, 135); break;
+    case 'wm-': bump('warningMargin', -0.5, 1, 6); break; case 'wm+': bump('warningMargin', 0.5, 1, 6); break;
+    case 'pkOn': lim.lcpeakEnabled = !lim.lcpeakEnabled; break;
+    case 'ceqOn': lim.lceqEnabled = !lim.lceqEnabled; break;
+    case 'limDefault': settings.limits = { ...DEFAULT_LIMITS }; scaleMem.key = null; break;
+    case 'csv': flushLog(true); download(logged); return;
+    case 'csvPrev': download((load('forrige') || []).map(unpack)); return;
+    case 'full': { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); return; }
+    default: return;
+  }
+  saveSettings();
+  renderAll();
+}
+
+/** Demolyden får sin egen historikk, så den aldri blandes inn i den ekte målingen */
+function demoSwitched() {
+  saveSettings();
+  hist = settings.demo ? new History() : new History(logged);
+  scaleMem.key = null; liveClear();
+}
+function openSetup() { refreshDevices(); renderSetup(); if (!$('setup').open) $('setup').showModal(); }
+function ask(title, text, buttons) {
+  $('askBody').innerHTML = `<h3>${title}</h3><p>${text}</p><div class="btns">${buttons.map(([l, id, cls]) => `<button data-ask="${id}" class="${cls || ''}">${l}</button>`).join('')}</div>`;
+  $('ask').showModal();
+}
+function askNew() {
+  ask('Starte ny måling?', `Historikken (${fdur(hist.n)}) nullstilles. Den gamle målingen kan lastes ned som «forrige måling» i oppsettet.`,
+    [['Last ned CSV først', 'csvNew'], ['Ny måling', 'new', 'red'], ['Avbryt', 'cancel']]);
+}
+
+document.addEventListener('click', e => {
+  if (running) keepAwake();
+  const b = e.target.closest('[data-act]'); if (b) { act(b.dataset.act); return; }
+  const q = e.target.closest('[data-ask]');
+  if (q) {
+    $('ask').close();
+    const id = q.dataset.ask;
+    if (id === 'stop') stopByUser();
+    else if (id === 'new') newMeasurement();
+    else if (id === 'csvNew') { flushLog(true); download(logged); newMeasurement(); }
+  }
+});
+$('goBtn').onclick = () => {
+  if (running) ask('Stoppe målingen?', 'Målingen stopper til du trykker Start igjen. Det som er målt så langt beholdes.', [['Stopp måling', 'stop', 'red'], ['Fortsett å måle', 'cancel']]);
+  else startAudio(true);
+};
+$('newBtn').onclick = askNew;
+$('setupBtn').onclick = openSetup;
+$('inChip').onclick = openSetup;
+$('calChip').onclick = openSetup;
+$('done').onclick = () => $('setup').close();
+
+// ---------- Løkker ----------
+buildTiles();
+renderAll();
+let lastLive = 0, lastClock = '';
+function frame(now) {
+  if (now - lastLive > 66) {
+    lastLive = now;
+    renderLive();
+    renderMargin(now);
+    if ($('setup').open) renderSetupLive();
+    const lost = running && now - lastData > 1500;
+    if (lost !== signalLost) { signalLost = lost; renderBanners(); }
+    const c = hhmm(Date.now()); if (c !== lastClock) { lastClock = c; $('clock').textContent = c; }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.addEventListener('resize', () => drawChart());
+window.__konsert = { get hist() { return hist; }, get running() { return running; }, get problem() { return problem; }, cal, settings, live, act };
+}
+</script>
+</body>
+</html>
